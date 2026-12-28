@@ -583,6 +583,54 @@
           <div class="pt-2">
             <canvas id="visitChart" height="90"></canvas>
           </div>
+
+          <div class="pt-4 border-t border-slate-100 space-y-4">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+              <div>
+                <h4 class="font-semibold text-sm text-slate-800">รายชื่อผู้เข้าใช้บริการและผู้เข้าใช้บ่อยที่สุด</h4>
+                <p id="visitFilterSummary" class="text-xs text-slate-500">นับคนเดิม (รหัสเดิม/ชื่อเดิม) วันละ 1 ครั้ง</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2 text-sm">
+                <select id="visitFilterMode" onchange="onVisitFilterModeChange()"
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white">
+                  <option value="day">รายวัน</option>
+                  <option value="month">รายเดือน</option>
+                  <option value="year">รายปี</option>
+                </select>
+                <input id="visitFilterDate" type="date" onchange="renderVisitDetails()"
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white">
+                <input id="visitFilterMonth" type="month" onchange="renderVisitDetails()"
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white hidden">
+                <select id="visitFilterYear" onchange="renderVisitDetails()"
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white hidden"></select>
+                <input id="visitFilterSearch" type="text" oninput="renderVisitDetails()"
+                  placeholder="ค้นหาชื่อ/รหัส..."
+                  class="border border-slate-300 rounded-lg px-2.5 py-1.5 text-sm bg-white w-40">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+              <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-2.5">
+                <h5 class="font-semibold text-sm text-[#0369A1]">ผู้ที่เข้าใช้บ่อยที่สุด</h5>
+                <div id="topVisitorsList" class="space-y-2 text-sm"></div>
+              </div>
+              <div class="lg:col-span-2 border border-slate-200 rounded-xl overflow-hidden">
+                <div class="overflow-x-auto max-h-72 overflow-y-auto">
+                  <table class="w-full text-sm text-left">
+                    <thead class="bg-[#F8FAFC] text-slate-600 border-b sticky top-0">
+                      <tr>
+                        <th class="p-2.5">รหัส</th>
+                        <th class="p-2.5">ชื่อ-นามสกุล</th>
+                        <th class="p-2.5">เข้าล่าสุด</th>
+                        <th class="p-2.5 text-right">จำนวนครั้ง</th>
+                      </tr>
+                    </thead>
+                    <tbody id="visitNamesTableBody" class="divide-y bg-white"></tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
@@ -1452,6 +1500,8 @@
     let finesCache = [];
     let chartInstance = null;
     let visitChartInstance = null;
+    let visitLogsCache = [];
+    let visitFilterInitialized = false;
     let html5QrScanner = null;
     let scannerStarting = false;
     let activeScanTargetId = null;
@@ -1905,6 +1955,10 @@
           </tr>
         `).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">ไม่มีรายการเกินกำหนด</td></tr>';
 
+        visitLogsCache = res.visit_logs || [];
+        initVisitFilters_(vo);
+        renderVisitDetails();
+
         const ctx = document.getElementById('borrowChart').getContext('2d');
         if (chartInstance) chartInstance.destroy();
         chartInstance = new Chart(ctx, {
@@ -1916,6 +1970,147 @@
           options: { responsive: true, plugins: { legend: { display: false } } }
         });
       }).getDashboardData();
+    }
+
+    function initVisitFilters_(vo) {
+      const dateEl = document.getElementById('visitFilterDate');
+      const monthEl = document.getElementById('visitFilterMonth');
+      const yearEl = document.getElementById('visitFilterYear');
+      if (!dateEl || !monthEl || !yearEl) return;
+
+      const todayIso = (vo && vo.today_date) || new Date().toISOString().slice(0, 10);
+      const curMonth = (vo && vo.month_label) || todayIso.slice(0, 7);
+      const curYear = (vo && vo.year_label) || todayIso.slice(0, 4);
+
+      const yearSet = new Set([curYear]);
+      visitLogsCache.forEach(v => {
+        const y = String(v.visit_date || '').slice(0, 4);
+        if (y) yearSet.add(y);
+      });
+      const prevYear = yearEl.value;
+      const yearsSorted = [...yearSet].sort().reverse();
+      yearEl.innerHTML = yearsSorted.map(y => `<option value="${y}">พ.ศ. ${Number(y) + 543}</option>`).join('');
+      yearEl.value = (prevYear && yearSet.has(prevYear)) ? prevYear : curYear;
+
+      if (!visitFilterInitialized) {
+        dateEl.value = todayIso;
+        monthEl.value = curMonth;
+        yearEl.value = curYear;
+        visitFilterInitialized = true;
+      }
+      onVisitFilterModeChange(false);
+    }
+
+    function onVisitFilterModeChange(shouldRender = true) {
+      const mode = document.getElementById('visitFilterMode')?.value || 'day';
+      document.getElementById('visitFilterDate')?.classList.toggle('hidden', mode !== 'day');
+      document.getElementById('visitFilterMonth')?.classList.toggle('hidden', mode !== 'month');
+      document.getElementById('visitFilterYear')?.classList.toggle('hidden', mode !== 'year');
+      if (shouldRender) renderVisitDetails();
+    }
+
+    function renderVisitDetails() {
+      const mode = document.getElementById('visitFilterMode')?.value || 'day';
+      const dateVal = document.getElementById('visitFilterDate')?.value || '';
+      const monthVal = document.getElementById('visitFilterMonth')?.value || '';
+      const yearVal = document.getElementById('visitFilterYear')?.value || '';
+      const query = (document.getElementById('visitFilterSearch')?.value || '').trim().toLowerCase();
+
+      const filtered = visitLogsCache.filter(v => {
+        const d = String(v.visit_date || '');
+        if (mode === 'day') return dateVal ? d === dateVal : true;
+        if (mode === 'month') return monthVal ? d.startsWith(monthVal) : true;
+        if (mode === 'year') return yearVal ? d.startsWith(yearVal) : true;
+        return true;
+      });
+
+      // จัดกลุ่มคนเดิม (รหัสเดิมหรือชื่อเดิม) แล้วนับจำนวนวัน/ครั้งที่เข้า (วันละ 1 ครั้ง)
+      const canonicalById = {};
+      const canonicalByName = {};
+      const personMap = {};
+      let anonSeq = 0;
+
+      filtered.forEach(v => {
+        const idRaw = String(v.member_id || '').trim();
+        const nameRaw = String(v.member_name || '').trim() || 'ผู้มาเยือน';
+        const idKey = idRaw.toLowerCase();
+        const nameKey = nameRaw.toLowerCase();
+        const hasSpecificName = nameKey && nameKey !== 'ผู้มาเยือน';
+
+        let key = (idKey && canonicalById[idKey]) || (hasSpecificName && canonicalByName[nameKey]) || '';
+        if (!key) {
+          if (idKey) key = 'id:' + idKey;
+          else if (hasSpecificName) key = 'name:' + nameKey;
+          else key = 'anon:' + (++anonSeq);
+        }
+        if (idKey) canonicalById[idKey] = key;
+        if (hasSpecificName) canonicalByName[nameKey] = key;
+
+        if (!personMap[key]) {
+          personMap[key] = {
+            member_id: idRaw || '-',
+            member_name: nameRaw,
+            days: new Set(),
+            last_date: v.visit_date || '',
+            last_time: v.visit_time || ''
+          };
+        }
+        const entry = personMap[key];
+        if (v.visit_date) entry.days.add(v.visit_date);
+        const curStamp = `${entry.last_date} ${entry.last_time}`;
+        const newStamp = `${v.visit_date || ''} ${v.visit_time || ''}`;
+        if (newStamp >= curStamp) {
+          entry.last_date = v.visit_date || '';
+          entry.last_time = v.visit_time || '';
+          if (nameRaw && nameRaw !== 'ผู้มาเยือน') entry.member_name = nameRaw;
+          if (idRaw) entry.member_id = idRaw;
+        }
+      });
+
+      const allPeople = Object.values(personMap).map(p => ({
+        member_id: p.member_id,
+        member_name: p.member_name,
+        count: p.days.size || 1,
+        last_date: p.last_date,
+        last_time: p.last_time
+      }));
+
+      const searched = allPeople.filter(p =>
+        !query ||
+        p.member_id.toLowerCase().includes(query) ||
+        p.member_name.toLowerCase().includes(query)
+      );
+
+      const topList = [...searched].sort((a, b) => b.count - a.count || `${b.last_date} ${b.last_time}`.localeCompare(`${a.last_date} ${a.last_time}`)).slice(0, 10);
+      const recentList = [...searched].sort((a, b) => `${b.last_date} ${b.last_time}`.localeCompare(`${a.last_date} ${a.last_time}`));
+
+      const periodLabel = mode === 'day'
+        ? `วันที่ ${formatBE(dateVal)}`
+        : mode === 'month'
+          ? `เดือน ${monthVal || '-'}`
+          : `ปี พ.ศ. ${yearVal ? Number(yearVal) + 543 : '-'}`;
+      const totalVisits = allPeople.reduce((s, p) => s + p.count, 0);
+      document.getElementById('visitFilterSummary').textContent =
+        `${periodLabel} • ผู้เข้าใช้ ${allPeople.length} คน • รวม ${totalVisits} ครั้ง (นับซ้ำวันเดียวกันเป็น 1 ครั้ง)`;
+
+      document.getElementById('topVisitorsList').innerHTML = topList.map((p, idx) => `
+        <div class="flex items-center justify-between gap-2 py-1.5 border-b border-slate-200/70 last:border-0">
+          <div class="min-w-0">
+            <div class="font-medium text-slate-800 truncate">${idx + 1}. ${esc(p.member_name)}</div>
+            <div class="text-[11px] text-slate-500 font-mono truncate">${esc(p.member_id)}</div>
+          </div>
+          <span class="flex-shrink-0 text-xs font-semibold bg-[#E0F2FE] text-[#0284C7] px-2.5 py-0.5 rounded-full whitespace-nowrap">${p.count} ครั้ง</span>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-400 py-3 text-center">ไม่มีข้อมูลผู้เข้าใช้ในช่วงเวลานี้</p>';
+
+      document.getElementById('visitNamesTableBody').innerHTML = recentList.map(p => `
+        <tr>
+          <td class="p-2.5 font-mono text-xs text-slate-600">${esc(p.member_id)}</td>
+          <td class="p-2.5 font-medium text-slate-800">${esc(p.member_name)}</td>
+          <td class="p-2.5 text-xs text-slate-500 whitespace-nowrap">${formatBE(p.last_date)} ${p.last_time ? esc(p.last_time) : ''}</td>
+          <td class="p-2.5 text-right font-semibold text-[#0284C7] whitespace-nowrap">${p.count} ครั้ง</td>
+        </tr>
+      `).join('') || '<tr><td colspan="4" class="p-5 text-center text-slate-400 text-xs">ไม่พบรายชื่อผู้เข้าใช้ในช่วงเวลาที่เลือก</td></tr>';
     }
 
     // Circulation

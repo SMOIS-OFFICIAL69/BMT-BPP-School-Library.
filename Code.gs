@@ -474,6 +474,50 @@ function loginMember(memberId) {
 // ==========================================
 // Visitor Check-in / Check-out
 // ==========================================
+function summarizeDailyVisits_(rows) {
+  const canonicalById = {};
+  const canonicalByName = {};
+  const inSet = new Set();
+  const outSet = new Set();
+  const lastAction = {};
+  let nextSeq = 0;
+
+  (rows || []).forEach(v => {
+    const id = String(v.member_id || '').trim().toLowerCase();
+    const name = String(v.member_name || '').trim().toLowerCase();
+    const hasSpecificName = name && name !== 'ผู้มาเยือน';
+    const act = String(v.action || '').toUpperCase();
+
+    let key = (id && canonicalById[id]) || (hasSpecificName && canonicalByName[name]) || '';
+    if (!key) {
+      if (id) key = 'id:' + id;
+      else if (hasSpecificName) key = 'name:' + name;
+      else key = 'anon:' + (++nextSeq);
+    }
+    if (id) canonicalById[id] = key;
+    if (hasSpecificName) canonicalByName[name] = key;
+
+    if (act === 'IN') {
+      inSet.add(key);
+      lastAction[key] = 'IN';
+    } else if (act === 'OUT') {
+      outSet.add(key);
+      lastAction[key] = 'OUT';
+    }
+  });
+
+  let insideNow = 0;
+  Object.keys(lastAction).forEach(k => {
+    if (lastAction[k] === 'IN') insideNow++;
+  });
+
+  return {
+    uniqueIn: inSet.size,
+    uniqueOut: outSet.size,
+    insideNow
+  };
+}
+
 function getTodayVisitStats() {
   try {
     const tz = 'Asia/Bangkok';
@@ -481,11 +525,15 @@ function getTodayVisitStats() {
     const visits = getSheetObjects_('Visits', ['visit_id', 'member_id', 'member_name', 'action', 'visit_date', 'visit_time', 'timestamp']);
 
     const todayRows = visits.filter(v => toIsoDate_(v.visit_date) === today);
-    const inCount = todayRows.filter(v => String(v.action || '').toUpperCase() === 'IN').length;
-    const outCount = todayRows.filter(v => String(v.action || '').toUpperCase() === 'OUT').length;
-    const insideNow = Math.max(0, inCount - outCount);
+    const summary = summarizeDailyVisits_(todayRows);
 
-    return { success: true, today_date: today, total_today: inCount, total_out_today: outCount, currently_inside: insideNow };
+    return {
+      success: true,
+      today_date: today,
+      total_today: summary.uniqueIn,
+      total_out_today: summary.uniqueOut,
+      currently_inside: summary.insideNow
+    };
   } catch (err) {
     return { success: false, message: err.message || String(err) };
   }
@@ -1477,7 +1525,7 @@ function getDashboardData() {
     const titleMap = {};
     titles.forEach(t => { titleMap[String(t.title_id || '').trim()] = String(t.title || ''); });
 
-    const tz = Session.getScriptTimeZone() || 'Asia/Bangkok';
+    const tz = 'Asia/Bangkok';
     const now = new Date();
     const todayIso = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
     const yearStr = Utilities.formatDate(now, tz, 'yyyy');
@@ -1487,22 +1535,30 @@ function getDashboardData() {
     const weekStartDate = new Date(now.getTime() - dayOfWeek * 86400000);
     const weekStartIso = Utilities.formatDate(weekStartDate, tz, 'yyyy-MM-dd');
 
-    let dailyIn = 0, dailyOut = 0, weeklyIn = 0, monthlyIn = 0, yearlyIn = 0;
-    const visitMonthMap = {};
-
+    // จัดกลุ่มรายการเข้า-ออกตามวัน แล้วนับคนซ้ำ (รหัสเดิมหรือชื่อเดิม) ในวันเดียวกันแค่ 1 ครั้ง
+    const visitsByDay = {};
     visits.forEach(v => {
       const d = toIsoDate_(v.visit_date);
-      const act = String(v.action || '').toUpperCase();
-      if (act === 'IN') {
-        if (d === todayIso) dailyIn++;
-        if (d >= weekStartIso && d <= todayIso) weeklyIn++;
-        if (d.indexOf(monthStr) === 0) monthlyIn++;
-        if (d.indexOf(yearStr) === 0) yearlyIn++;
-        const ym = d.slice(0, 7);
-        if (ym) visitMonthMap[ym] = (visitMonthMap[ym] || 0) + 1;
-      } else if (act === 'OUT' && d === todayIso) {
-        dailyOut++;
+      if (!d) return;
+      if (!visitsByDay[d]) visitsByDay[d] = [];
+      visitsByDay[d].push(v);
+    });
+
+    let dailyIn = 0, dailyOut = 0, insideNow = 0, weeklyIn = 0, monthlyIn = 0, yearlyIn = 0;
+    const visitMonthMap = {};
+
+    Object.keys(visitsByDay).forEach(d => {
+      const sum = summarizeDailyVisits_(visitsByDay[d]);
+      if (d === todayIso) {
+        dailyIn = sum.uniqueIn;
+        dailyOut = sum.uniqueOut;
+        insideNow = sum.insideNow;
       }
+      if (d >= weekStartIso && d <= todayIso) weeklyIn += sum.uniqueIn;
+      if (d.indexOf(monthStr) === 0) monthlyIn += sum.uniqueIn;
+      if (d.indexOf(yearStr) === 0) yearlyIn += sum.uniqueIn;
+      const ym = d.slice(0, 7);
+      if (ym) visitMonthMap[ym] = (visitMonthMap[ym] || 0) + sum.uniqueIn;
     });
 
     const monthlyTrend = Object.keys(visitMonthMap).sort().slice(-6).map(m => ({ month: m, count: visitMonthMap[m] }));
@@ -1540,6 +1596,23 @@ function getDashboardData() {
     const chart = Object.keys(borrowMonthMap).sort().slice(-6).map(m => ({ month: m, count: borrowMonthMap[m] }));
     const unpaidFines = fines.filter(f => String(f.status || '') === 'Unpaid').reduce((s, f) => s + Number(f.amount || 0), 0);
 
+    const visitLogs = visits
+      .filter(v => String(v.action || '').toUpperCase() === 'IN')
+      .map(v => {
+        const mid = String(v.member_id || '').trim();
+        let vt = v.visit_time;
+        if (Object.prototype.toString.call(vt) === '[object Date]' && !isNaN(vt.getTime())) {
+          vt = Utilities.formatDate(vt, tz, 'HH:mm:ss');
+        }
+        return {
+          member_id: mid,
+          member_name: String(v.member_name || '').trim() || memberMap[mid] || 'ผู้มาเยือน',
+          visit_date: toIsoDate_(v.visit_date),
+          visit_time: String(vt || '').trim()
+        };
+      })
+      .filter(v => v.visit_date);
+
     return {
       success: true,
       stats: {
@@ -1551,9 +1624,10 @@ function getDashboardData() {
         unpaid_fines: unpaidFines
       },
       visit_overview: {
+        today_date: todayIso,
         daily_in: dailyIn,
         daily_out: dailyOut,
-        inside_now: Math.max(0, dailyIn - dailyOut),
+        inside_now: insideNow,
         weekly_in: weeklyIn,
         monthly_in: monthlyIn,
         yearly_in: yearlyIn,
@@ -1562,6 +1636,7 @@ function getDashboardData() {
         year_label: yearStr,
         monthly_trend: monthlyTrend
       },
+      visit_logs: visitLogs,
       popular,
       overdue_list: overdueList,
       chart
