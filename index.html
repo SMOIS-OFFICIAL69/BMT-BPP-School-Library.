@@ -442,13 +442,12 @@
                     </svg>
                   </button>
                 </div>
-                <div class="grid grid-cols-2 sm:flex gap-2">
-                  <button onclick="submitVisit('IN')"
-                    class="btn-primary px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อเข้า</button>
-                  <button onclick="submitVisit('OUT')"
-                    class="bg-white hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อออก</button>
+                <div class="flex gap-2">
+                  <button onclick="submitVisit('AUTO')"
+                    class="btn-primary w-full sm:w-auto px-5 py-2.5 sm:py-2 rounded-lg text-sm font-medium whitespace-nowrap">บันทึกเข้า-ออก (อัตโนมัติ)</button>
                 </div>
               </div>
+              <p class="text-xs text-[#0369A1]/80">สแกนหรือกรอกรหัสครั้งที่ 1 = <strong>ลงชื่อเข้า</strong> &bull; สแกนซ้ำอีกครั้ง = <strong>ลงชื่อออก</strong> อัตโนมัติ</p>
             </div>
 
             <div class="grid grid-cols-2 gap-3 xl:w-80 flex-shrink-0">
@@ -1503,7 +1502,7 @@
         }).getTodayVisitStats();
     }
 
-    function submitVisit(action) {
+    function submitVisit(action = 'AUTO') {
       const input = document.getElementById('visitIdInput');
       const id = input.value.trim();
       if (!id) return showToast('กรุณากรอกรหัสสมาชิก หรือรหัสประจำตัว', true);
@@ -1514,12 +1513,13 @@
           showToast(res.message, !res.success);
           if (res.success) {
             input.value = '';
+            input.focus();
             if (res.stats) {
               document.getElementById('statVisitToday').textContent = res.stats.total_today;
               document.getElementById('statVisitInside').textContent = res.stats.currently_inside;
             }
           }
-        }).recordVisit(id, action);
+        }).recordVisit(id, action || 'AUTO');
     }
 
     // OPAC
@@ -2350,7 +2350,7 @@
       if (activeScanNextAction === 'focusCopy') document.getElementById('borrowCopyId')?.focus();
       if (activeScanNextAction === 'borrow') handleBorrow();
       if (activeScanNextAction === 'return') handleReturn();
-      if (activeScanNextAction === 'visitIn') submitVisit('IN');
+      if (activeScanNextAction === 'visitIn') submitVisit('AUTO');
     }
 
     async function openScanner(targetInputId, nextAction) {
@@ -2432,7 +2432,7 @@
       if (e.key === 'Enter') { e.preventDefault(); handleReturn(); }
     });
     document.getElementById('visitIdInput')?.addEventListener('keydown', e => {
-      if (e.key === 'Enter') { e.preventDefault(); submitVisit('IN'); }
+      if (e.key === 'Enter') { e.preventDefault(); submitVisit('AUTO'); }
     });
     document.getElementById('loginPass')?.addEventListener('keydown', e => {
       if (e.key === 'Enter') { e.preventDefault(); submitStaffLogin(); }

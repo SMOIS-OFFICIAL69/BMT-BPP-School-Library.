@@ -493,7 +493,7 @@ function recordVisit(memberId, action) {
   return withLock_(function () {
     try {
       const cleanId = String(memberId || '').trim();
-      const cleanAction = String(action || 'IN').toUpperCase();
+      const requested = String(action || 'AUTO').toUpperCase();
       if (!cleanId) return { success: false, message: 'กรุณากรอกรหัสสมาชิก หรือรหัสประจำตัว' };
 
       const members = getSheetObjects_('Members');
@@ -505,14 +505,34 @@ function recordVisit(memberId, action) {
       const tz = Session.getScriptTimeZone() || 'Asia/Bangkok';
       const visitDate = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
       const visitTime = Utilities.formatDate(now, tz, 'HH:mm:ss');
-      const visitId = makeUniqueId_('V');
 
-      sh.appendRow([visitId, cleanId, memberName, cleanAction, visitDate, visitTime, now.toISOString()]);
+      // ตรวจสอบสถานะล่าสุดของวันนี้สำหรับรหัสนี้: ไม่มี หรือ OUT -> IN, ถ้า IN -> OUT
+      const visits = getSheetObjects_('Visits', ['visit_id', 'member_id', 'member_name', 'action', 'visit_date', 'visit_time', 'timestamp']);
+      let lastActionToday = '';
+      for (let i = visits.length - 1; i >= 0; i--) {
+        const v = visits[i];
+        if (String(v.member_id || '').trim() === cleanId && toIsoDate_(v.visit_date) === visitDate) {
+          lastActionToday = String(v.action || '').toUpperCase();
+          break;
+        }
+      }
+      const resolvedAction = (requested === 'IN' || requested === 'OUT')
+        ? requested
+        : (lastActionToday === 'IN' ? 'OUT' : 'IN');
+
+      const visitId = makeUniqueId_('V');
+      sh.appendRow([visitId, cleanId, memberName, resolvedAction, visitDate, visitTime, now.toISOString()]);
       const statsRes = getTodayVisitStats();
 
       return {
         success: true,
-        message: cleanAction === 'OUT' ? `บันทึกการลงชื่อออก: ${memberName} (${cleanId})` : `บันทึกการลงชื่อเข้า: ${memberName} (${cleanId})`,
+        action: resolvedAction,
+        member_id: cleanId,
+        member_name: memberName,
+        visit_time: visitTime,
+        message: resolvedAction === 'OUT'
+          ? `บันทึกการลงชื่อออก: ${memberName} (${cleanId}) เวลา ${visitTime}`
+          : `บันทึกการลงชื่อเข้า: ${memberName} (${cleanId}) เวลา ${visitTime}`,
         stats: statsRes.success ? statsRes : null
       };
     } catch (err) {
