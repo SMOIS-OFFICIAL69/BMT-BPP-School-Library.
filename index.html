@@ -606,9 +606,11 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-              <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-2.5">
-                <h5 class="font-semibold text-sm text-[#0369A1]">ผู้ที่เข้าใช้บ่อยที่สุด</h5>
-                <div id="topVisitorsList" class="space-y-2 text-sm"></div>
+              <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl overflow-hidden">
+                <div class="px-4 py-2.5 border-b border-slate-200 bg-[#F8FAFC]">
+                  <h5 class="font-semibold text-sm text-[#0369A1]">ผู้ที่เข้าใช้บ่อยที่สุด</h5>
+                </div>
+                <div id="topVisitorsList" class="px-4 py-2 space-y-2 text-sm max-h-72 overflow-y-auto"></div>
               </div>
               <div class="lg:col-span-2 border border-slate-200 rounded-xl overflow-hidden">
                 <div class="overflow-x-auto max-h-72 overflow-y-auto">
@@ -2040,7 +2042,7 @@
         p.member_name.toLowerCase().includes(query)
       );
 
-      const topList = [...searched].sort((a, b) => b.count - a.count || `${b.last_date} ${b.last_time}`.localeCompare(`${a.last_date} ${a.last_time}`)).slice(0, 10);
+      const topList = [...searched].sort((a, b) => b.count - a.count || `${b.last_date} ${b.last_time}`.localeCompare(`${a.last_date} ${a.last_time}`));
       const recentList = [...searched].sort((a, b) => `${b.last_date} ${b.last_time}`.localeCompare(`${a.last_date} ${a.last_time}`));
 
       const periodLabel = mode === 'day'
