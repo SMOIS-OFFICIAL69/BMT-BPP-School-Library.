@@ -7,7 +7,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0284C7">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -580,9 +579,6 @@
               คน</span>
           </div>
           <div id="visitOverviewCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
-          <div class="pt-2">
-            <canvas id="visitChart" height="90"></canvas>
-          </div>
 
           <div class="pt-4 border-t border-slate-100 space-y-4">
             <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
@@ -633,15 +629,9 @@
           </div>
         </div>
 
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
-          <div class="pastel-card p-5 lg:col-span-2">
-            <h3 class="font-semibold text-slate-800 mb-3">สถิติการยืมรายเดือน</h3>
-            <canvas id="borrowChart" height="120"></canvas>
-          </div>
-          <div class="pastel-card p-5">
-            <h3 class="font-semibold text-slate-800 mb-3">อันดับหนังสือยอดนิยม</h3>
-            <div id="popularList" class="space-y-2.5 text-sm"></div>
-          </div>
+        <div class="pastel-card p-5">
+          <h3 class="font-semibold text-slate-800 mb-3">อันดับหนังสือยอดนิยม</h3>
+          <div id="popularList" class="space-y-2.5 text-sm"></div>
         </div>
         <div class="pastel-card p-5">
           <h3 class="font-semibold text-slate-800 mb-3">รายการเกินกำหนดคืน</h3>
@@ -1498,8 +1488,6 @@
     let membersCache = [];
     let memberTypesCache = [];
     let finesCache = [];
-    let chartInstance = null;
-    let visitChartInstance = null;
     let visitLogsCache = [];
     let visitFilterInitialized = false;
     let html5QrScanner = null;
@@ -1922,24 +1910,6 @@
           </div>
         `).join('');
 
-        const vCtx = document.getElementById('visitChart').getContext('2d');
-        if (visitChartInstance) visitChartInstance.destroy();
-        visitChartInstance = new Chart(vCtx, {
-          type: 'line',
-          data: {
-            labels: (vo.monthly_trend || []).map(x => x.month),
-            datasets: [{
-              label: 'ผู้เข้าใช้บริการรายเดือน (คน)',
-              data: (vo.monthly_trend || []).map(x => x.count),
-              borderColor: '#0284C7',
-              backgroundColor: 'rgba(56, 189, 248, 0.2)',
-              tension: 0.3,
-              fill: true
-            }]
-          },
-          options: { responsive: true, plugins: { legend: { display: false } } }
-        });
-
         document.getElementById('popularList').innerHTML = res.popular.map((p, i) => `
           <div class="flex justify-between items-center py-1.5 border-b last:border-0">
             <span class="truncate pr-2">${i + 1}. ${p.title}</span>
@@ -1958,17 +1928,6 @@
         visitLogsCache = res.visit_logs || [];
         initVisitFilters_(vo);
         renderVisitDetails();
-
-        const ctx = document.getElementById('borrowChart').getContext('2d');
-        if (chartInstance) chartInstance.destroy();
-        chartInstance = new Chart(ctx, {
-          type: 'bar',
-          data: {
-            labels: res.chart.map(c => c.month),
-            datasets: [{ label: 'จำนวนการยืม (ครั้ง)', data: res.chart.map(c => c.count), backgroundColor: '#38BDF8', borderRadius: 6 }]
-          },
-          options: { responsive: true, plugins: { legend: { display: false } } }
-        });
       }).getDashboardData();
     }
 
@@ -2507,6 +2466,7 @@
         if (!res.success) return;
         membersCache = res.members;
         memberTypesCache = res.types;
+        renderMemberTypesTable();
         document.getElementById('m_type').innerHTML = res.types.map(t => `<option value="${t.member_type_id}">${t.type_name} (สูงสุด ${t.max_books} เล่ม)</option>`).join('');
         document.getElementById('membersTableBody').innerHTML = res.members.map(m => `
           <tr>
@@ -2982,12 +2942,6 @@
         if (res.success) {
           resetMemberTypeForm();
           loadMembers();
-          api.withFailureHandler(handleServerError).withSuccessHandler(r => {
-            if (r.success) {
-              memberTypesCache = r.types || [];
-              renderMemberTypesTable();
-            }
-          }).getMembersData();
         }
       }).saveMemberType(payload, currentStaff?.user_id);
     }
@@ -2999,12 +2953,6 @@
         if (res.success) {
           if (document.getElementById('mt_original_id').value.trim() === typeId) resetMemberTypeForm();
           loadMembers();
-          api.withFailureHandler(handleServerError).withSuccessHandler(r => {
-            if (r.success) {
-              memberTypesCache = r.types || [];
-              renderMemberTypesTable();
-            }
-          }).getMembersData();
         }
       }).deleteMemberType(typeId, currentStaff?.user_id);
     }

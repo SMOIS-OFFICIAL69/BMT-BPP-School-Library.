@@ -117,8 +117,23 @@ function makeUniqueId_(prefix) {
   return prefix + Utilities.formatDate(now, tz, 'yyyyMMddHHmmss') + rand;
 }
 
+let _ssCache = null;
+let _sheetCache = {};
+let _sheetDataCache = {};
+
 function getSs_() {
-  return SpreadsheetApp.getActiveSpreadsheet();
+  if (!_ssCache) _ssCache = SpreadsheetApp.getActiveSpreadsheet();
+  return _ssCache;
+}
+
+function invalidateSheetCache_(name) {
+  if (!name) {
+    _sheetDataCache = {};
+    return;
+  }
+  const thaiName = resolveSheetName_(name);
+  delete _sheetDataCache[thaiName];
+  delete _sheetDataCache[String(name || '').trim()];
 }
 
 // ==========================================
@@ -197,12 +212,16 @@ function formatHeaderRow_(sh, colCount) {
   } catch (_) {}
 }
 
-function getOrCreateSheet_(name, headers) {
+function getOrCreateSheet_(name, headers, skipHeaderCheck) {
   const ss = getSs_();
   const key = String(name || '').trim();
   const thaiName = resolveSheetName_(key);
+  if (_sheetCache[thaiName]) return _sheetCache[thaiName];
+
   const resolvedHeaders = resolveSheetHeaders_(key, headers);
   let sh = ss.getSheetByName(thaiName);
+  let isNew = false;
+
   if (!sh && key !== thaiName) {
     const legacySh = ss.getSheetByName(key);
     if (legacySh) {
@@ -212,12 +231,14 @@ function getOrCreateSheet_(name, headers) {
   }
   if (!sh) {
     sh = ss.insertSheet(thaiName);
+    isNew = true;
   }
-  if (resolvedHeaders && resolvedHeaders.length) {
-    if (sh.getLastRow() === 0) {
+
+  if (resolvedHeaders && resolvedHeaders.length && (isNew || !skipHeaderCheck)) {
+    if (isNew || sh.getLastRow() === 0) {
       sh.appendRow(resolvedHeaders);
       formatHeaderRow_(sh, resolvedHeaders.length);
-    } else {
+    } else if (!skipHeaderCheck) {
       const firstRow = sh.getRange(1, 1, 1, resolvedHeaders.length).getValues()[0];
       const hasHeader = resolvedHeaders.some((h, idx) => String(firstRow[idx] || '').trim() === h);
       if (!hasHeader && sh.getLastRow() === 1 && firstRow.every(v => !v)) {
@@ -226,6 +247,8 @@ function getOrCreateSheet_(name, headers) {
       }
     }
   }
+
+  _sheetCache[thaiName] = sh;
   return sh;
 }
 
@@ -233,10 +256,15 @@ function ensureDatabaseReady_() {
   try {
     const cache = CacheService.getScriptCache();
     if (cache && cache.get('ils_db_ready_v1') === '1') return;
+
+    const props = PropertiesService.getScriptProperties();
+    if (props && props.getProperty('ils_db_ready_v1') === '1') {
+      if (cache) cache.put('ils_db_ready_v1', '1', 21600);
+      return;
+    }
+
     setupDatabase();
-    if (cache) cache.put('ils_db_ready_v1', '1', 600);
   } catch (_) {
-    // Fallback without cache if needed
     setupDatabase();
   }
 }
@@ -244,7 +272,7 @@ function ensureDatabaseReady_() {
 function toIsoDate_(val) {
   if (!val) return '';
   if (Object.prototype.toString.call(val) === '[object Date]' && !isNaN(val.getTime())) {
-    return Utilities.formatDate(val, Session.getScriptTimeZone() || 'Asia/Bangkok', 'yyyy-MM-dd');
+    return Utilities.formatDate(val, 'Asia/Bangkok', 'yyyy-MM-dd');
   }
   const s = String(val).trim();
   const m = s.match(/^(\d{4}-\d{2}-\d{2})/);
@@ -252,28 +280,37 @@ function toIsoDate_(val) {
 }
 
 function getSheetObjects_(sheetName, headers) {
-  const resolvedHeaders = resolveSheetHeaders_(sheetName, headers);
-  const sh = getOrCreateSheet_(sheetName, resolvedHeaders);
-  const lastRow = sh.getLastRow();
-  const lastCol = Math.max(sh.getLastColumn(), resolvedHeaders ? resolvedHeaders.length : 1);
-  if (lastRow < 2) return [];
-  const rawHeaders = sh.getRange(1, 1, 1, lastCol).getValues()[0].map(h => String(h || '').trim());
-  const rows = sh.getRange(2, 1, lastRow - 1, lastCol).getValues();
-  return rows.map((r, idx) => {
-    const obj = { _rowIndex: idx + 2 };
-    rawHeaders.forEach((h, cIdx) => {
+  const thaiName = resolveSheetName_(sheetName);
+  if (_sheetDataCache[thaiName]) return _sheetDataCache[thaiName];
+
+  const sh = getOrCreateSheet_(sheetName, headers, true);
+  const values = sh.getDataRange().getValues();
+  if (!values || values.length < 2) {
+    _sheetDataCache[thaiName] = [];
+    return [];
+  }
+
+  const rawHeaders = values[0].map(h => String(h || '').trim());
+  const rows = [];
+  for (let idx = 1; idx < values.length; idx++) {
+    const r = values[idx];
+    const obj = { _rowIndex: idx + 1 };
+    for (let cIdx = 0; cIdx < rawHeaders.length; cIdx++) {
+      const h = rawHeaders[cIdx];
       if (h) obj[h] = r[cIdx];
-    });
-    return obj;
-  });
+    }
+    rows.push(obj);
+  }
+  _sheetDataCache[thaiName] = rows;
+  return rows;
 }
 
 function writeAuditLog_(userId, action, detail) {
   try {
-    const sh = getOrCreateSheet_('AuditLogs', ['timestamp', 'user_id', 'action', 'detail']);
-    const tz = Session.getScriptTimeZone() || 'Asia/Bangkok';
-    const ts = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm:ss');
+    const sh = getOrCreateSheet_('AuditLogs', null, true);
+    const ts = Utilities.formatDate(new Date(), 'Asia/Bangkok', 'yyyy-MM-dd HH:mm:ss');
     sh.appendRow([ts, userId || 'GUEST', action || '', detail || '']);
+    invalidateSheetCache_('AuditLogs');
   } catch (_) {}
 }
 
@@ -305,9 +342,12 @@ function setupDatabase() {
 
   ensureSettingsSheet_();
   try {
+    const props = PropertiesService.getScriptProperties();
+    if (props) props.setProperty('ils_db_ready_v1', '1');
     const cache = CacheService.getScriptCache();
-    if (cache) cache.put('ils_db_ready_v1', '1', 600);
+    if (cache) cache.put('ils_db_ready_v1', '1', 21600);
   } catch (_) {}
+  invalidateSheetCache_();
   return { success: true, message: 'สร้างและตรวจสอบโครงสร้างฐานข้อมูลทั้ง 12 ชีต (ชื่อภาษาไทย) เรียบร้อย' };
 }
 
@@ -343,16 +383,24 @@ function ensureSettingsSheet_() {
 
 function getSchoolSettings() {
   try {
-    const { values } = ensureSettingsSheet_();
-    return {
-      success: true,
-      settings: {
-        school_name: values.school_name || 'ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง',
-        school_subtitle: values.school_subtitle || 'Ban Mueang Thong Border Patrol Police School Library Management System',
-        logo_url: values.logo_url || '',
-        logo_file_id: values.logo_file_id || ''
+    const cache = CacheService.getScriptCache();
+    if (cache) {
+      const cached = cache.get('ils_school_settings_v1');
+      if (cached) {
+        try { return { success: true, settings: JSON.parse(cached) }; } catch (_) {}
       }
+    }
+    const { values } = ensureSettingsSheet_();
+    const settings = {
+      school_name: values.school_name || 'ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง',
+      school_subtitle: values.school_subtitle || 'Ban Mueang Thong Border Patrol Police School Library Management System',
+      logo_url: values.logo_url || '',
+      logo_file_id: values.logo_file_id || ''
     };
+    if (cache) {
+      try { cache.put('ils_school_settings_v1', JSON.stringify(settings), 300); } catch (_) {}
+    }
+    return { success: true, settings };
   } catch (err) {
     return { success: false, message: err.message || String(err) };
   }
@@ -428,6 +476,10 @@ function saveSchoolSettings(payload, userId) {
       });
 
       writeAuditLog_(userId || 'STAFF', 'UPDATE_SCHOOL_SETTINGS', schoolName);
+      try {
+        const cache = CacheService.getScriptCache();
+        if (cache) cache.remove('ils_school_settings_v1');
+      } catch (_) {}
       return { success: true, message: 'บันทึกชื่อโรงเรียนและโลโก้ลงชีต ตั้งค่า เรียบร้อย', settings: updates };
     } catch (err) {
       return { success: false, message: err.message || String(err) };
@@ -572,7 +624,16 @@ function recordVisit(memberId, action) {
 
       const visitId = makeUniqueId_('V');
       sh.appendRow([visitId, cleanId, memberName, resolvedAction, visitDate, visitTime, now.toISOString()]);
-      const statsRes = getTodayVisitStats();
+      visits.push({
+        visit_id: visitId,
+        member_id: cleanId,
+        member_name: memberName,
+        action: resolvedAction,
+        visit_date: visitDate,
+        visit_time: visitTime
+      });
+      const todayRows = visits.filter(v => toIsoDate_(v.visit_date) === visitDate);
+      const summary = summarizeDailyVisits_(todayRows);
 
       return {
         success: true,
@@ -583,7 +644,13 @@ function recordVisit(memberId, action) {
         message: resolvedAction === 'OUT'
           ? `บันทึกการลงชื่อออก: ${memberName} (${cleanId}) เวลา ${visitTime}`
           : `บันทึกการลงชื่อเข้า: ${memberName} (${cleanId}) เวลา ${visitTime}`,
-        stats: statsRes.success ? statsRes : null
+        stats: {
+          success: true,
+          today_date: visitDate,
+          total_today: summary.uniqueIn,
+          total_out_today: summary.uniqueOut,
+          currently_inside: summary.insideNow
+        }
       };
     } catch (err) {
       return { success: false, message: err.message || String(err) };
