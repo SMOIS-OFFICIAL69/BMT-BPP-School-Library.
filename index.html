@@ -1,0 +1,2390 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+  <meta charset="UTF-8">
+  <title>ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+      background-color: #F8FAFC;
+      color: #1E293B;
+    }
+
+    .pastel-card {
+      background: #FFFFFF;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(2, 132, 199, 0.06);
+    }
+
+    .btn-primary {
+      background-color: #0284C7;
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: #0369A1;
+    }
+
+    .btn-soft {
+      background-color: #E0F2FE;
+      color: #0284C7;
+    }
+
+    .btn-soft:hover {
+      background-color: #BAE6FD;
+    }
+
+    .nav-item.active {
+      background-color: #E0F2FE;
+      color: #0284C7;
+      font-weight: 600;
+      border-right: 3px solid #0284C7;
+    }
+
+    .print-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .label-card {
+      border: 1px dashed #94A3B8;
+      border-radius: 8px;
+      padding: 10px;
+      text-align: center;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      background: #FFFFFF;
+    }
+
+    .id-card-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 85.6mm);
+      gap: 6mm;
+      justify-content: center;
+    }
+
+    .id-card {
+      width: 85.6mm;
+      height: 53.98mm;
+      border-radius: 3.2mm;
+      border: 0.35mm solid #7DD3FC;
+      background: linear-gradient(135deg, #E0F2FE 0%, #F8FAFC 55%, #BAE6FD 100%);
+      padding: 3.2mm 3.8mm;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      break-inside: avoid;
+      page-break-inside: avoid;
+      color: #0F172A;
+    }
+
+    .id-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 0.3mm solid rgba(2, 132, 199, 0.25);
+      padding-bottom: 1.5mm;
+    }
+
+    .id-card-title {
+      font-size: 9pt;
+      font-weight: 700;
+      color: #0369A1;
+      line-height: 1.15;
+    }
+
+    .id-card-sub {
+      font-size: 6.2pt;
+      color: #0284C7;
+      letter-spacing: 0.04em;
+    }
+
+    .id-card-body {
+      display: grid;
+      grid-template-columns: 17mm 1fr;
+      gap: 2.8mm;
+      align-items: center;
+      flex: 1;
+      padding-top: 1.5mm;
+    }
+
+    .id-card-avatar {
+      width: 17mm;
+      height: 21mm;
+      border-radius: 1.8mm;
+      border: 0.3mm solid #93C5FD;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #0284C7;
+      font-size: 13pt;
+      font-weight: 700;
+      overflow: hidden;
+    }
+
+    .id-card-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      padding: 1mm;
+    }
+
+    .id-card-name {
+      font-size: 9.2pt;
+      font-weight: 700;
+      color: #0F172A;
+      line-height: 1.2;
+    }
+
+    .id-card-meta {
+      font-size: 6.8pt;
+      color: #334155;
+      line-height: 1.35;
+      margin-top: 0.8mm;
+    }
+
+    .id-card-codes {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 2mm;
+      background: rgba(255, 255, 255, 0.92);
+      border: 0.25mm solid #CBD5E1;
+      border-radius: 1.8mm;
+      padding: 1.2mm 2mm;
+    }
+
+    .id-card-footer {
+      display: flex;
+      justify-content: space-between;
+      font-size: 6.2pt;
+      color: #475569;
+      padding-top: 1mm;
+    }
+
+    .print-only {
+      display: none;
+    }
+
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 8mm;
+      }
+
+      body * {
+        visibility: hidden !important;
+      }
+
+      #printArea,
+      #printArea * {
+        visibility: visible !important;
+      }
+
+      #printArea {
+        display: block !important;
+        position: fixed;
+        inset: 0;
+        padding: 0 !important;
+        background: #FFFFFF;
+      }
+
+      .print-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+      }
+
+      .label-card {
+        border: 1px solid #CBD5E1;
+        padding: 8px;
+      }
+
+      .id-card-grid {
+        grid-template-columns: repeat(2, 85.6mm);
+        gap: 6mm;
+      }
+
+      .id-card {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col">
+
+  <!-- Topbar -->
+  <header
+    class="bg-white border-b border-slate-200 px-4 lg:px-6 h-16 flex items-center justify-between sticky top-0 z-30 no-print">
+    <div class="flex items-center gap-3">
+      <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+      <div id="headerLogoWrap"
+        class="w-9 h-9 rounded-lg bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center overflow-hidden">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-base lg:text-lg font-bold text-slate-800 leading-tight">ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง</h1>
+        <p class="text-xs text-slate-500">Ban Mueang Thong Border Patrol Police School Library Management System</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-3">
+      <div id="userStatusArea" class="flex items-center gap-2 text-sm">
+        <button onclick="openLoginModal()"
+          class="btn-soft px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+          </svg>
+          เข้าสู่ระบบ
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <div class="flex flex-1 relative">
+    <!-- Sidebar -->
+    <aside id="sidebar"
+      class="w-64 bg-white border-r border-slate-200 flex-shrink-0 fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform z-20 pt-4 no-print">
+      <nav class="space-y-1">
+        <button onclick="navigate('checkin')" data-view="checkin"
+          class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
+          </svg>
+          ลงชื่อเข้า-ออกห้องสมุด
+        </button>
+        <button onclick="navigate('opac')" data-view="opac"
+          class="nav-item active w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+          </svg>
+          สืบค้นหนังสือ (OPAC)
+        </button>
+
+        <div id="staffNavGroup" class="hidden pt-3 mt-3 border-t border-slate-100">
+          <div class="px-5 pb-2 text-xs font-semibold text-slate-400 uppercase tracking-wider">เมนูเจ้าหน้าที่</div>
+          <button onclick="navigate('dashboard')" data-view="dashboard"
+            class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+            </svg>
+            แดชบอร์ดสรุปผล
+          </button>
+          <button onclick="navigate('circulation')" data-view="circulation"
+            class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+            </svg>
+            ยืม-คืน-จองหนังสือ
+          </button>
+          <button onclick="navigate('catalog')" data-view="catalog"
+            class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+            </svg>
+            จัดการบรรณานุกรม
+          </button>
+          <button onclick="navigate('members')" data-view="members"
+            class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            สมาชิกและสิทธิ์
+          </button>
+          <button onclick="navigate('fines')" data-view="fines"
+            class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            </svg>
+            จัดการค่าปรับ
+          </button>
+          <button onclick="navigate('stocktaking')" data-view="stocktaking"
+            class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+            </svg>
+            ตรวจนับสต็อก
+          </button>
+          <button onclick="navigate('settings')" data-view="settings"
+            class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            รายงานและตั้งค่า
+          </button>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="flex-1 p-4 lg:p-6 overflow-x-hidden">
+      <div id="toast"
+        class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white bg-slate-800">
+      </div>
+
+      <!-- VIEW: CHECK-IN -->
+      <section id="view-checkin" class="view-section hidden space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xl font-bold text-slate-800">จุดลงชื่อเข้า-ออกห้องสมุด</h2>
+            <p class="text-sm text-slate-500">บันทึกสถิติผู้เข้าใช้บริการแยกจากระบบสืบค้นหนังสือ</p>
+          </div>
+          <button onclick="navigate('opac')" class="btn-soft px-3.5 py-2 rounded-lg text-sm font-medium">
+            ไปหน้าสืบค้นหนังสือ (OPAC)
+          </button>
+        </div>
+
+        <div class="rounded-xl border border-[#BAE6FD] bg-[#F0F9FF] p-5 shadow-sm">
+          <div class="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+            <div class="flex-1 space-y-2.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 text-[#0369A1] font-semibold text-sm">
+                  <span>สแกนหรือกรอกรหัสเพื่อลงทะเบียน</span>
+                </div>
+                <span
+                  class="text-[11px] font-medium text-[#0284C7] bg-white/80 border border-[#BAE6FD] px-2.5 py-0.5 rounded-full">
+                  สถิติผู้เข้าใช้บริการ
+                </span>
+              </div>
+
+              <div class="flex flex-col sm:flex-row gap-2">
+                <div class="flex gap-2 flex-1">
+                  <input id="visitIdInput" type="text"
+                    placeholder="สแกน/กรอกรหัสสมาชิก หรือรหัสนักเรียน (เช่น 6612345678)"
+                    class="flex-1 border border-[#BAE6FD] rounded-lg px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-[#0284C7]">
+                  <button type="button" onclick="openScanner('visitIdInput', 'visitIn')" title="สแกนด้วยกล้อง"
+                    class="bg-white hover:bg-[#E0F2FE] text-[#0284C7] border border-[#BAE6FD] px-3 rounded-lg flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                  </button>
+                </div>
+                <div class="flex gap-2">
+                  <button onclick="submitVisit('IN')"
+                    class="btn-primary px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อเข้า</button>
+                  <button onclick="submitVisit('OUT')"
+                    class="bg-white hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อออก</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 xl:w-80 flex-shrink-0">
+              <div class="bg-white border border-[#BAE6FD] rounded-xl px-4 py-2.5 text-center">
+                <div class="text-xs text-slate-500">เข้าใช้บริการวันนี้</div>
+                <div id="statVisitToday" class="text-2xl font-bold text-[#0284C7] leading-tight mt-0.5">0</div>
+              </div>
+              <div class="bg-white border border-[#BAE6FD] rounded-xl px-4 py-2.5 text-center">
+                <div class="text-xs text-slate-500">กำลังอยู่ในห้องสมุด</div>
+                <div id="statVisitInside" class="text-2xl font-bold text-emerald-600 leading-tight mt-0.5">0</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: OPAC -->
+      <section id="view-opac" class="view-section space-y-5">
+        <div class="pastel-card p-5 bg-white">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-xl font-bold text-slate-800">สืบค้นทรัพยากรสารสนเทศ (OPAC)</h2>
+              <p class="text-sm text-slate-600">ค้นหาหนังสือ ตรวจสอบสถานะคงเหลือ และตำแหน่งชั้นวางได้ทันที</p>
+            </div>
+            <button onclick="navigate('checkin')" class="btn-soft px-3.5 py-2 rounded-lg text-sm font-medium">
+              จุดลงชื่อเข้า-ออกห้องสมุด
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <input id="opacSearch" oninput="renderOpac()" type="text"
+              placeholder="ค้นหาชื่อเรื่อง ผู้แต่ง ISBN เลขหมู่..."
+              class="border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-[#0284C7]">
+            <select id="opacCategory" onchange="renderOpac()"
+              class="border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-[#0284C7]">
+              <option value="">ทุกหมวดหมู่</option>
+            </select>
+            <select id="opacStatus" onchange="renderOpac()"
+              class="border border-slate-300 rounded-lg px-3.5 py-2 text-sm bg-white focus:outline-none focus:border-[#0284C7]">
+              <option value="">ทุกสถานะ</option>
+              <option value="available">พร้อมให้ยืมเท่านั้น</option>
+            </select>
+          </div>
+        </div>
+        <div id="opacGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- VIEW: DASHBOARD -->
+      <section id="view-dashboard" class="view-section hidden space-y-5">
+        <div class="flex justify-between items-center">
+          <h2 class="text-xl font-bold text-slate-800">แดชบอร์ดภาพรวมระบบ</h2>
+          <button onclick="loadDashboard()"
+            class="btn-soft px-3 py-1.5 rounded-lg text-sm font-medium">รีเฟรชข้อมูล</button>
+        </div>
+        <div id="dashStats" class="grid grid-cols-2 lg:grid-cols-5 gap-4"></div>
+
+        <div class="pastel-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-slate-800">ภาพรวมผู้เข้าใช้บริการห้องสมุด</h3>
+              <p id="visitRangeCaption" class="text-xs text-slate-500">สรุปยอดลงชื่อเข้าจากข้อมูล เข้าออกห้องสมุด</p>
+            </div>
+            <span id="visitInsideBadge"
+              class="text-xs font-semibold px-3 py-1 rounded-full bg-[#E0F2FE] text-[#0284C7]">กำลังอยู่ภายใน 0
+              คน</span>
+          </div>
+          <div id="visitOverviewCards" class="grid grid-cols-2 lg:grid-cols-4 gap-3"></div>
+          <div class="pt-2">
+            <canvas id="visitChart" height="90"></canvas>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+          <div class="pastel-card p-5 lg:col-span-2">
+            <h3 class="font-semibold text-slate-800 mb-3">สถิติการยืมรายเดือน</h3>
+            <canvas id="borrowChart" height="120"></canvas>
+          </div>
+          <div class="pastel-card p-5">
+            <h3 class="font-semibold text-slate-800 mb-3">อันดับหนังสือยอดนิยม</h3>
+            <div id="popularList" class="space-y-2.5 text-sm"></div>
+          </div>
+        </div>
+        <div class="pastel-card p-5">
+          <h3 class="font-semibold text-slate-800 mb-3">รายการเกินกำหนดคืน</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-[#F8FAFC] text-slate-600 border-b">
+                <tr>
+                  <th class="p-2.5">รหัสรายการ</th>
+                  <th class="p-2.5">ชื่อหนังสือ</th>
+                  <th class="p-2.5">ผู้ยืม</th>
+                  <th class="p-2.5">กำหนดคืน</th>
+                  <th class="p-2.5 text-right">เกิน (วัน)</th>
+                </tr>
+              </thead>
+              <tbody id="overdueTableBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CIRCULATION -->
+      <section id="view-circulation" class="view-section hidden space-y-5">
+        <h2 class="text-xl font-bold text-slate-800">ระบบยืม-คืน-ยืมต่อ-จอง</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="pastel-card p-5 space-y-3">
+            <h3 class="font-semibold text-[#0284C7]">ยืมหนังสือ (Borrow)</h3>
+            <div class="flex gap-2">
+              <input id="borrowMemberId" type="text" placeholder="สแกน/กรอกรหัสสมาชิก (เช่น M0001)"
+                class="flex-1 border rounded-lg px-3 py-2 text-sm">
+              <button type="button" onclick="openScanner('borrowMemberId', 'focusCopy')" title="สแกนด้วยกล้อง"
+                class="btn-soft px-3 rounded-lg flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
+            <div class="flex gap-2">
+              <input id="borrowCopyId" type="text" placeholder="สแกน/กรอกรหัสบาร์โค้ดเล่ม (เช่น BC10001)"
+                class="flex-1 border rounded-lg px-3 py-2 text-sm">
+              <button type="button" onclick="openScanner('borrowCopyId', 'borrow')" title="สแกนด้วยกล้อง"
+                class="btn-soft px-3 rounded-lg flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
+            <button onclick="handleBorrow()"
+              class="btn-primary w-full py-2 rounded-lg text-sm font-medium">บันทึกการยืม</button>
+          </div>
+          <div class="pastel-card p-5 space-y-3">
+            <h3 class="font-semibold text-[#0284C7]">คืนหนังสือ (Return)</h3>
+            <div class="flex gap-2">
+              <input id="returnCopyId" type="text" placeholder="สแกน/กรอกรหัสบาร์โค้ดเล่มเพื่อรับคืน"
+                class="flex-1 border rounded-lg px-3 py-2 text-sm">
+              <button type="button" onclick="openScanner('returnCopyId', 'return')" title="สแกนด้วยกล้อง"
+                class="btn-soft px-3 rounded-lg flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
+                </svg>
+              </button>
+            </div>
+            <button onclick="handleReturn()"
+              class="btn-primary w-full py-2 rounded-lg text-sm font-medium">บันทึกการรับคืน</button>
+            <div id="returnAlertBox"
+              class="hidden p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-sm"></div>
+          </div>
+        </div>
+        <div class="pastel-card p-5">
+          <h3 class="font-semibold text-slate-800 mb-3">รายการที่กำลังยืมอยู่</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-[#F8FAFC] border-b">
+                <tr>
+                  <th class="p-2.5">TX ID</th>
+                  <th class="p-2.5">รหัสเล่ม</th>
+                  <th class="p-2.5">ชื่อหนังสือ</th>
+                  <th class="p-2.5">สมาชิก</th>
+                  <th class="p-2.5">วันยืม</th>
+                  <th class="p-2.5">กำหนดคืน</th>
+                  <th class="p-2.5">ยืมต่อ</th>
+                  <th class="p-2.5 text-right">จัดการ</th>
+                </tr>
+              </thead>
+              <tbody id="activeTxBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+        <div class="pastel-card p-5">
+          <h3 class="font-semibold text-slate-800 mb-3">รายการจองหนังสือ (Reservations)</h3>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-[#F8FAFC] border-b">
+                <tr>
+                  <th class="p-2.5">รหัสจอง</th>
+                  <th class="p-2.5">ชื่อหนังสือ</th>
+                  <th class="p-2.5">ผู้จอง</th>
+                  <th class="p-2.5">วันที่จอง</th>
+                  <th class="p-2.5">เล่มที่จัดสรร</th>
+                  <th class="p-2.5">สถานะ</th>
+                </tr>
+              </thead>
+              <tbody id="reservationBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: CATALOG -->
+      <section id="view-catalog" class="view-section hidden space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <h2 class="text-xl font-bold text-slate-800">จัดการบรรณานุกรมและทะเบียนรายเล่ม</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openBatchPrintModal('copies')"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">พิมพ์บาร์โค้ด/QR หลายเล่ม</button>
+            <button onclick="openTitleModal()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">+
+              เพิ่มหนังสือใหม่</button>
+          </div>
+        </div>
+        <div class="pastel-card overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#F8FAFC] border-b">
+              <tr>
+                <th class="p-3">รหัส</th>
+                <th class="p-3">ชื่อเรื่อง / ผู้แต่ง</th>
+                <th class="p-3">เลขหมู่ DDC</th>
+                <th class="p-3">หมวดหมู่</th>
+                <th class="p-3 text-center">จำนวนเล่ม (ว่าง/รวม)</th>
+                <th class="p-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="catalogTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: MEMBERS -->
+      <section id="view-members" class="view-section hidden space-y-5">
+        <div class="flex flex-wrap justify-between items-center gap-3">
+          <h2 class="text-xl font-bold text-slate-800">ทะเบียนสมาชิกและสิทธิ์การยืม</h2>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openMemberTypeModal()"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">จัดการประเภทสิทธิ์</button>
+            <button onclick="openBatchPrintModal('members')"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">พิมพ์บัตร/QR หลายคน</button>
+            <button onclick="openMemberModal()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">+
+              เพิ่มสมาชิก</button>
+          </div>
+        </div>
+        <div class="pastel-card overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#F8FAFC] border-b">
+              <tr>
+                <th class="p-3">รหัสสมาชิก</th>
+                <th class="p-3">ชื่อ-นามสกุล</th>
+                <th class="p-3">ประเภท</th>
+                <th class="p-3">วันหมดอายุบัตร</th>
+                <th class="p-3 text-center">กำลังยืม</th>
+                <th class="p-3 text-right">ค่าปรับค้าง</th>
+                <th class="p-3">สถานะ</th>
+                <th class="p-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="membersTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: FINES -->
+      <section id="view-fines" class="view-section hidden space-y-5">
+        <h2 class="text-xl font-bold text-slate-800">ระบบจัดการค่าปรับและใบเสร็จ</h2>
+        <div class="pastel-card overflow-x-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="bg-[#F8FAFC] border-b">
+              <tr>
+                <th class="p-3">รหัสค่าปรับ</th>
+                <th class="p-3">สมาชิก</th>
+                <th class="p-3">สาเหตุ</th>
+                <th class="p-3 text-right">จำนวนเงิน (บาท)</th>
+                <th class="p-3">สถานะ</th>
+                <th class="p-3">หมายเหตุ</th>
+                <th class="p-3 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="finesTableBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- VIEW: STOCKTAKING -->
+      <section id="view-stocktaking" class="view-section hidden space-y-5">
+        <h2 class="text-xl font-bold text-slate-800">ระบบตรวจนับสต็อก (Stocktaking)</h2>
+        <div class="pastel-card p-5 space-y-3">
+          <p class="text-sm text-slate-600">สแกนหรือกรอกรหัส `copy_id` (หนึ่งรหัสต่อหนึ่งบรรทัด)
+            แล้วกดประมวลผลเพื่อตรวจสอบเล่มที่สูญหายหรือสถานะไม่ตรงกับระบบ</p>
+          <textarea id="stockInput" rows="5" placeholder="BC10001&#10;BC10002"
+            class="w-full border rounded-lg p-3 text-sm font-mono"></textarea>
+          <button onclick="runStocktaking()"
+            class="btn-primary px-5 py-2 rounded-lg text-sm font-medium">ประมวลผลการตรวจนับ</button>
+        </div>
+        <div id="stockResult" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- VIEW: SETTINGS & REPORTS -->
+      <section id="view-settings" class="view-section hidden space-y-5">
+        <h2 class="text-xl font-bold text-slate-800">รายงานและตั้งค่าระบบ</h2>
+
+        <div class="pastel-card p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-semibold text-slate-800">ข้อมูลโรงเรียนและโลโก้ (ซิงก์กับชีต ตั้งค่า)</h3>
+              <p class="text-xs text-slate-500">แก้ไขผ่านชีต ตั้งค่า ได้โดยตรง
+                หรือบันทึกจากหน้านี้เพื่ออัปเดตหัวเว็บและบัตรสมาชิก</p>
+            </div>
+            <button onclick="loadSchoolSettings()"
+              class="btn-soft px-3 py-1.5 rounded-lg text-xs font-medium">โหลดจากชีต</button>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-start">
+            <div
+              class="flex flex-col items-center justify-center border border-slate-200 rounded-xl p-4 bg-[#F8FAFC] gap-2">
+              <img id="schoolLogoPreview" src="" alt="โลโก้โรงเรียน"
+                class="w-20 h-20 object-contain rounded-lg bg-white border border-slate-200 hidden">
+              <div id="schoolLogoFallback"
+                class="w-20 h-20 rounded-lg bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center">
+                <svg class="w-9 h-9" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                    d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+              </div>
+              <span class="text-[11px] text-slate-500">ตัวอย่างโลโก้</span>
+            </div>
+
+            <div class="md:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-slate-500 mb-1">ชื่อโรงเรียน / หน่วยงาน *</label>
+                <input id="cfgSchoolName" type="text" placeholder="เช่น โรงเรียนตัวอย่างวิทยา"
+                  class="w-full border rounded-lg px-3 py-2 bg-white">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-slate-500 mb-1">คำบรรยายใต้ชื่อ</label>
+                <input id="cfgSchoolSubtitle" type="text" placeholder="เช่น ระบบห้องสมุดอัตโนมัติ (ILS)"
+                  class="w-full border rounded-lg px-3 py-2 bg-white">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-slate-500 mb-1">ลิงก์รูปโลโก้ (หรือวางลิงก์จากชีต ตั้งค่า)</label>
+                <input id="cfgLogoUrl" type="text" placeholder="https://..."
+                  class="w-full border rounded-lg px-3 py-2 bg-white font-mono text-xs">
+              </div>
+              <div class="sm:col-span-2">
+                <label class="block text-xs text-slate-500 mb-1">อัปโหลดไฟล์โลโก้ใหม่ (บันทึกเข้า Drive
+                  และอัปเดตชีต)</label>
+                <input id="cfgLogoFile" type="file" accept="image/*"
+                  class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#E0F2FE] file:text-[#0284C7] file:font-medium">
+              </div>
+              <div class="sm:col-span-2 flex justify-end">
+                <button onclick="submitSchoolSettings()"
+                  class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">บันทึกลงชีต ตั้งค่า</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pastel-card p-5">
+          <h3 class="font-semibold text-slate-800 mb-3">ส่งออกรายงาน (CSV)</h3>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="downloadCSV('เข้าออกห้องสมุด')"
+              class="btn-primary px-3 py-2 rounded-lg text-sm font-medium">สถิติเข้า-ออก (เข้าออกห้องสมุด)</button>
+            <button onclick="downloadCSV('หนังสือ')"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">ข้อมูลหนังสือ (หนังสือ)</button>
+            <button onclick="downloadCSV('ทะเบียนเล่ม')"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">ทะเบียนรายเล่ม (ทะเบียนเล่ม)</button>
+            <button onclick="downloadCSV('สมาชิก')"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">ทะเบียนสมาชิก (สมาชิก)</button>
+            <button onclick="downloadCSV('ยืมคืน')"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">ประวัติยืม-คืน (ยืมคืน)</button>
+            <button onclick="downloadCSV('ค่าปรับ')"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">รายการค่าปรับ (ค่าปรับ)</button>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+          <div class="pastel-card p-5 space-y-3">
+            <h3 class="font-semibold text-slate-800">วันหยุดห้องสมุด (ยกเว้นค่าปรับ)</h3>
+            <div class="flex gap-2">
+              <input id="holDate" type="date" class="border rounded-lg px-2 py-1.5 text-sm flex-1">
+              <input id="holName" type="text" placeholder="ชื่อวันหยุด"
+                class="border rounded-lg px-2 py-1.5 text-sm flex-1">
+              <button onclick="handleAddHoliday()" class="btn-primary px-3 py-1.5 rounded-lg text-sm">เพิ่ม</button>
+            </div>
+            <ul id="holidayList" class="divide-y text-sm"></ul>
+          </div>
+          <div class="pastel-card p-5 space-y-3">
+            <h3 class="font-semibold text-slate-800">บัญชีเจ้าหน้าที่</h3>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="stUser" type="text" placeholder="Username" class="border rounded-lg px-2 py-1.5 text-sm">
+              <input id="stPass" type="password" placeholder="Password" class="border rounded-lg px-2 py-1.5 text-sm">
+              <input id="stName" type="text" placeholder="ชื่อ-นามสกุล" class="border rounded-lg px-2 py-1.5 text-sm">
+              <select id="stRole" class="border rounded-lg px-2 py-1.5 text-sm">
+                <option value="Librarian">Librarian</option>
+                <option value="Admin">Admin</option>
+              </select>
+            </div>
+            <button onclick="handleAddStaff()"
+              class="btn-primary px-4 py-1.5 rounded-lg text-sm">เพิ่มเจ้าหน้าที่</button>
+            <ul id="staffList" class="divide-y text-sm"></ul>
+          </div>
+        </div>
+        <div class="pastel-card p-5">
+          <h3 class="font-semibold text-slate-800 mb-3">ประวัติการใช้งานระบบ (Audit Logs)</h3>
+          <div class="overflow-x-auto max-h-72 overflow-y-auto">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-[#F8FAFC] sticky top-0 border-b">
+                <tr>
+                  <th class="p-2">เวลา</th>
+                  <th class="p-2">ผู้ใช้</th>
+                  <th class="p-2">การกระทำ</th>
+                  <th class="p-2">รายละเอียด</th>
+                </tr>
+              </thead>
+              <tbody id="auditLogBody" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODALS -->
+  <div id="loginModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-sm w-full p-6 space-y-4 shadow-xl">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-lg text-slate-800">เข้าสู่ระบบ</h3>
+        <button onclick="closeModal('loginModal')" class="text-slate-400 hover:text-slate-600">&times;</button>
+      </div>
+      <div class="flex border-b text-sm">
+        <button id="tabStaff" onclick="switchLoginTab('staff')"
+          class="flex-1 py-2 border-b-2 border-[#0284C7] font-semibold text-[#0284C7]">เจ้าหน้าที่</button>
+        <button id="tabMember" onclick="switchLoginTab('member')" class="flex-1 py-2 text-slate-500">สมาชิก</button>
+      </div>
+      <div id="loginStaffForm" class="space-y-3">
+        <input id="loginUser" type="text" placeholder="ชื่อผู้ใช้ (Username)"
+          class="w-full border rounded-lg px-3 py-2 text-sm">
+        <input id="loginPass" type="password" placeholder="รหัสผ่าน (Password)"
+          class="w-full border rounded-lg px-3 py-2 text-sm">
+        <button onclick="submitStaffLogin()"
+          class="btn-primary w-full py-2 rounded-lg text-sm font-medium">เข้าสู่ระบบเจ้าหน้าที่</button>
+      </div>
+      <div id="loginMemberForm" class="space-y-3 hidden">
+        <input id="loginMemberId" type="text" placeholder="กรอกรหัสสมาชิก (เช่น M0001)"
+          class="w-full border rounded-lg px-3 py-2 text-sm">
+        <button onclick="submitMemberLogin()"
+          class="btn-primary w-full py-2 rounded-lg text-sm font-medium">เข้าสู่ระบบสมาชิก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="titleModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-xl">
+      <h3 class="font-bold text-lg text-slate-800">ข้อมูลบรรณานุกรม (Title)</h3>
+      <input id="t_id" type="hidden">
+      <div class="grid grid-cols-2 gap-3 text-sm">
+        <input id="t_title" placeholder="ชื่อเรื่อง *" class="col-span-2 border rounded-lg px-3 py-2">
+        <input id="t_author" placeholder="ผู้แต่ง *" class="border rounded-lg px-3 py-2">
+        <input id="t_isbn" placeholder="ISBN" class="border rounded-lg px-3 py-2">
+        <input id="t_ddc" placeholder="เลขหมู่ DDC" class="border rounded-lg px-3 py-2">
+        <input id="t_call" placeholder="Call Number" class="border rounded-lg px-3 py-2">
+        <input id="t_cat" placeholder="หมวดหมู่" class="border rounded-lg px-3 py-2">
+        <input id="t_pub" placeholder="สำนักพิมพ์" class="border rounded-lg px-3 py-2">
+        <input id="t_year" placeholder="ปีที่พิมพ์ (พ.ศ.)" class="border rounded-lg px-3 py-2">
+        <input id="t_ed" placeholder="ครั้งที่พิมพ์" class="border rounded-lg px-3 py-2">
+        <textarea id="t_desc" placeholder="รายละเอียด / คำโปรย" class="col-span-2 border rounded-lg px-3 py-2"
+          rows="2"></textarea>
+        <div id="t_initial_copies_box" class="col-span-2 bg-[#F8FAFC] border border-slate-200 rounded-lg p-3 grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">จำนวนเล่มเริ่มต้น</label>
+            <input id="t_qty" type="number" min="0" max="100" value="1" placeholder="จำนวนเล่ม" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-sm">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">ชั้นวาง</label>
+            <input id="t_shelf" placeholder="เช่น A-01" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-sm">
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-500 mb-1">ราคา/เล่ม (บาท)</label>
+            <input id="t_price" type="number" min="0" placeholder="0" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-sm">
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('titleModal')" class="px-4 py-2 rounded-lg text-sm bg-slate-100">ยกเลิก</button>
+        <button onclick="submitTitle()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="copyModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+      <div class="flex justify-between items-center">
+        <h3 id="copyModalTitle" class="font-bold text-lg text-slate-800">จัดการเล่มย่อย (Copies)</h3>
+        <button onclick="closeModal('copyModal')" class="text-slate-400 text-xl">&times;</button>
+      </div>
+      <input id="c_title_id" type="hidden">
+      <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 text-sm bg-[#F8FAFC] p-3 rounded-lg">
+        <input id="c_copy_id" placeholder="Barcode (เว้นว่าง=สุ่ม)" class="border rounded px-2 py-1.5 bg-white">
+        <input id="c_shelf" placeholder="ชั้นวาง (เช่น A-01)" class="border rounded px-2 py-1.5 bg-white">
+        <input id="c_price" type="number" placeholder="ราคา" class="border rounded px-2 py-1.5 bg-white">
+        <input id="c_qty" type="number" min="1" value="1" placeholder="จำนวนเล่ม"
+          class="border rounded px-2 py-1.5 bg-white">
+        <select id="c_status" class="border rounded px-2 py-1.5 bg-white">
+          <option value="Available">Available</option>
+          <option value="Repair">Repair</option>
+          <option value="Lost">Lost</option>
+          <option value="Retired">Retired</option>
+        </select>
+        <button onclick="submitCopy()"
+          class="col-span-2 sm:col-span-5 btn-primary py-1.5 rounded text-sm">เพิ่มเล่มหนังสือตามจำนวนที่ระบุ</button>
+      </div>
+      <div id="copyListArea" class="space-y-2 text-sm"></div>
+    </div>
+  </div>
+
+  <div id="memberModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-3 shadow-xl">
+      <h3 class="font-bold text-lg text-slate-800">ข้อมูลสมาชิก</h3>
+      <input id="m_original_id" type="hidden">
+      <div>
+        <label class="block text-xs text-slate-500 mb-1">รหัสนักเรียน / รหัสสมาชิก *</label>
+        <input id="m_code" placeholder="เช่น 6612345678 หรือ M0001"
+          class="w-full border rounded-lg px-3 py-2 text-sm font-mono">
+      </div>
+      <input id="m_name" placeholder="ชื่อ-นามสกุล *" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <input id="m_dept" placeholder="แผนก / คณะ / ตำแหน่ง" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <select id="m_type" class="w-full border rounded-lg px-3 py-2 text-sm"></select>
+      <input id="m_email" type="email" placeholder="อีเมล" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <input id="m_phone" placeholder="เบอร์โทรศัพท์" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <label class="block text-xs text-slate-500">วันหมดอายุบัตร</label>
+      <input id="m_expiry" type="date" class="w-full border rounded-lg px-3 py-2 text-sm">
+      <select id="m_status" class="w-full border rounded-lg px-3 py-2 text-sm">
+        <option value="Active">Active</option>
+        <option value="Suspended">Suspended</option>
+        <option value="Expired">Expired</option>
+      </select>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('memberModal')" class="px-4 py-2 rounded-lg text-sm bg-slate-100">ยกเลิก</button>
+        <button onclick="submitMember()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="memberTypeModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="font-bold text-lg text-slate-800">จัดการประเภทสมาชิกและสิทธิ์การยืม</h3>
+          <p class="text-xs text-slate-500">เพิ่ม แก้ไข หรือลบประเภทสมาชิกและกำหนดโควตาการยืม ค่าปรับ และสิทธิ์ยืมต่อ (ซิงก์กับชีต ประเภทสมาชิก)</p>
+        </div>
+        <button onclick="closeModal('memberTypeModal')" class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-3">
+        <div id="mtFormTitle" class="text-sm font-semibold text-[#0369A1]">เพิ่มประเภทสมาชิกใหม่</div>
+        <input id="mt_original_id" type="hidden">
+        <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5 text-sm">
+          <div class="col-span-1 sm:col-span-2">
+            <label class="block text-[11px] text-slate-500 mb-1">รหัสประเภท (เว้นว่าง=อัตโนมัติ)</label>
+            <input id="mt_id" placeholder="เช่น MT03" class="w-full border rounded-lg px-2.5 py-1.5 bg-white font-mono">
+          </div>
+          <div class="col-span-1 sm:col-span-4">
+            <label class="block text-[11px] text-slate-500 mb-1">ชื่อประเภทสมาชิก *</label>
+            <input id="mt_name" placeholder="เช่น บุคคลภายนอก / ศิษย์เก่า" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+          <div class="col-span-1 sm:col-span-1">
+            <label class="block text-[11px] text-slate-500 mb-1">ยืมสูงสุด (เล่ม)</label>
+            <input id="mt_max_books" type="number" min="1" value="5" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+          <div class="col-span-1 sm:col-span-1">
+            <label class="block text-[11px] text-slate-500 mb-1">เวลายืม (วัน)</label>
+            <input id="mt_loan_days" type="number" min="1" value="14" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+          <div class="col-span-1 sm:col-span-2">
+            <label class="block text-[11px] text-slate-500 mb-1">ค่าปรับต่อวัน (บาท)</label>
+            <input id="mt_fine_per_day" type="number" min="0" step="1" value="5" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+          <div class="col-span-1 sm:col-span-2">
+            <label class="block text-[11px] text-slate-500 mb-1">ยืมต่อสูงสุด (ครั้ง)</label>
+            <input id="mt_max_renewals" type="number" min="0" value="2" class="w-full border rounded-lg px-2.5 py-1.5 bg-white">
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" onclick="resetMemberTypeForm()" class="px-3 py-1.5 rounded-lg text-xs bg-white border border-slate-200 text-slate-600">ล้างฟอร์ม</button>
+          <button type="button" onclick="submitMemberType()" class="btn-primary px-4 py-1.5 rounded-lg text-xs font-medium">บันทึกประเภทสมาชิก</button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto border border-slate-200 rounded-xl">
+        <table class="w-full text-sm text-left">
+          <thead class="bg-[#F8FAFC] border-b text-slate-600">
+            <tr>
+              <th class="p-2.5">รหัส</th>
+              <th class="p-2.5">ชื่อประเภท</th>
+              <th class="p-2.5 text-center">ยืมสูงสุด</th>
+              <th class="p-2.5 text-center">วันยืม</th>
+              <th class="p-2.5 text-center">ค่าปรับ/วัน</th>
+              <th class="p-2.5 text-center">ยืมต่อ</th>
+              <th class="p-2.5 text-right">จัดการ</th>
+            </tr>
+          </thead>
+          <tbody id="memberTypesTableBody" class="divide-y"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="batchPrintModal"
+    class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+      <div class="flex justify-between items-center">
+        <h3 id="batchPrintTitle" class="font-bold text-lg text-slate-800">พิมพ์บาร์โค้ด / QR Code</h3>
+        <button onclick="closeModal('batchPrintModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm bg-[#F8FAFC] p-3 rounded-lg">
+        <select id="labelMode" class="border rounded-lg px-3 py-2 bg-white">
+          <option value="both">Barcode + QR Code</option>
+          <option value="barcode">Barcode เท่านั้น</option>
+          <option value="qr">QR Code เท่านั้น</option>
+        </select>
+        <button onclick="toggleSelectAllLabels(true)"
+          class="btn-soft px-3 py-2 rounded-lg font-medium">เลือกทั้งหมด</button>
+        <button onclick="toggleSelectAllLabels(false)"
+          class="px-3 py-2 rounded-lg bg-slate-100 text-slate-700 font-medium">ล้างการเลือก</button>
+      </div>
+      <div id="batchPrintList" class="divide-y border rounded-lg max-h-80 overflow-y-auto text-sm"></div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeModal('batchPrintModal')" class="px-4 py-2 rounded-lg text-sm bg-slate-100">ปิด</button>
+        <button onclick="executeBatchPrint()"
+          class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">สร้างและพิมพ์ที่เลือก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="scannerModal"
+    class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-md w-full p-5 space-y-3 shadow-xl">
+      <div class="flex justify-between items-center">
+        <h3 class="font-bold text-base text-slate-800">สแกนบาร์โค้ด / QR Code ด้วยกล้อง</h3>
+        <button onclick="closeScanner()"
+          class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+      <div id="qrReader"
+        class="w-full min-h-[240px] rounded-lg overflow-hidden border border-slate-200 bg-slate-50 flex flex-col items-center justify-center text-xs text-slate-500 p-3">
+        กำลังเตรียมกล้อง...
+      </div>
+      <div id="scannerErrorBox" class="hidden text-xs text-rose-600 bg-rose-50 border border-rose-200 rounded-lg p-2.5">
+      </div>
+      <div class="pt-1 border-t border-slate-100 space-y-2">
+        <label class="block text-xs font-medium text-slate-600">ทางเลือกสำรอง (กรณีเบราว์เซอร์บล็อกกล้องสด)</label>
+        <input id="qrFileInput" type="file" accept="image/*" capture="environment" onchange="scanQrFromFile(this)"
+          class="block w-full text-xs text-slate-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:bg-[#E0F2FE] file:text-[#0284C7] file:font-medium hover:file:bg-[#BAE6FD]">
+      </div>
+      <p class="text-xs text-slate-500 text-center">นำกล้องส่องไปที่แถบบาร์โค้ดหรือ QR Code ระบบจะอ่านค่าอัตโนมัติ</p>
+    </div>
+  </div>
+
+  <div id="loadingOverlay"
+    class="fixed inset-0 bg-slate-900/35 backdrop-blur-[2px] z-[60] hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl px-7 py-6 shadow-2xl border border-[#BAE6FD] flex flex-col items-center gap-3 min-w-[240px]">
+      <div class="w-11 h-11 rounded-full border-4 border-[#E0F2FE] border-t-[#0284C7] animate-spin"></div>
+      <div id="loadingText" class="text-sm font-semibold text-slate-800 text-center">กำลังโหลดข้อมูลจากฐานข้อมูลระบบ...</div>
+      <div class="text-xs text-slate-500 text-center">กรุณารอสักครู่</div>
+    </div>
+  </div>
+
+  <div id="printArea" class="print-only p-8"></div>
+
+  <script>
+    // ==========================================
+    // การเชื่อมต่อฐานข้อมูล Google Sheets (ผ่าน Google Apps Script Web App)
+    // นำ URL ที่ได้จาก Deploy > Web App (ลงท้ายด้วย /exec) มาวางด้านล่าง
+    // ==========================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbxDG9xasBVvE_zOF11a1au3uXnU3l5lWD7AmQQf5LpXmhEM-ajow2vfdVMznUVbMwph/exec';
+
+    function getEffectiveApiUrl() {
+      return (API_URL || localStorage.getItem('ils_api_url') || '').trim();
+    }
+
+    function esc(val) {
+      return String(val === null || val === undefined ? '' : val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    let activeLoadingCount = 0;
+
+    function getLoadingLabel_(action) {
+      const a = String(action || '');
+      if (/^(save|add|delete|borrow|return|renew|record|create|update)/.test(a)) {
+        return 'กำลังบันทึกข้อมูลลงฐานข้อมูลระบบ...';
+      }
+      if (a === 'loginStaff' || a === 'loginMember') {
+        return 'กำลังตรวจสอบข้อมูลการเข้าสู่ระบบ...';
+      }
+      if (a === 'exportReportCSV') {
+        return 'กำลังเตรียมไฟล์รายงาน...';
+      }
+      return 'กำลังโหลดข้อมูลจากฐานข้อมูลระบบ...';
+    }
+
+    function showLoading(text) {
+      activeLoadingCount++;
+      const el = document.getElementById('loadingOverlay');
+      const txt = document.getElementById('loadingText');
+      if (txt && text) txt.textContent = text;
+      if (el) el.classList.remove('hidden');
+    }
+
+    function hideLoading() {
+      activeLoadingCount = Math.max(0, activeLoadingCount - 1);
+      if (activeLoadingCount === 0) {
+        const el = document.getElementById('loadingOverlay');
+        if (el) el.classList.add('hidden');
+      }
+    }
+
+    function createGasRunner_() {
+      let onSuccess = null;
+      let onFailure = null;
+      const isGasEnv = (typeof google !== 'undefined' && google.script && google.script.run);
+
+      const state = {
+        withSuccessHandler(fn) {
+          onSuccess = fn;
+          return proxy;
+        },
+        withFailureHandler(fn) {
+          onFailure = fn;
+          return proxy;
+        }
+      };
+
+      const proxy = new Proxy(state, {
+        get(target, prop) {
+          if (prop in target) return target[prop];
+          return function (...args) {
+            const label = getLoadingLabel_(prop);
+
+            if (isGasEnv && !API_URL) {
+              showLoading(label);
+              let gas = google.script.run
+                .withFailureHandler(err => {
+                  hideLoading();
+                  if (onFailure) onFailure(err);
+                  else handleServerError(err);
+                })
+                .withSuccessHandler(data => {
+                  hideLoading();
+                  if (onSuccess) onSuccess(data);
+                });
+              return gas[prop](...args);
+            }
+
+            const url = getEffectiveApiUrl();
+            if (!url) {
+              const msg = 'ยังไม่ได้ตั้งค่า API_URL สำหรับเชื่อมต่อ Google Sheets กรุณานำ URL ของ Apps Script Web App (/exec) มาใส่ใน index.html';
+              if (onFailure) onFailure(new Error(msg));
+              else showToast(msg, true);
+              return;
+            }
+
+            showLoading(label);
+            fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({ action: String(prop), args })
+            })
+              .then(async res => {
+                const text = await res.text();
+                let data;
+                try {
+                  data = JSON.parse(text);
+                } catch (_) {
+                  throw new Error('การตอบกลับไม่ใช่ JSON กรุณาตรวจสอบสิทธิ์ Web App เป็น Anyone และใช้ URL ลงท้ายด้วย /exec');
+                }
+                if (!res.ok) throw new Error(data.message || ('HTTP ' + res.status));
+                if (onSuccess) onSuccess(data);
+              })
+              .catch(err => {
+                if (onFailure) onFailure(err);
+                else handleServerError(err);
+              })
+              .finally(() => {
+                hideLoading();
+              });
+          };
+        }
+      });
+
+      return proxy;
+    }
+
+    const api = {
+      withSuccessHandler(fn) { return createGasRunner_().withSuccessHandler(fn); },
+      withFailureHandler(fn) { return createGasRunner_().withFailureHandler(fn); }
+    };
+
+    let currentStaff = null;
+    let currentMember = null;
+    let opacCache = [];
+    let membersCache = [];
+    let memberTypesCache = [];
+    let finesCache = [];
+    let chartInstance = null;
+    let visitChartInstance = null;
+    let html5QrScanner = null;
+    let scannerStarting = false;
+    let activeScanTargetId = null;
+    let activeScanNextAction = null;
+    let batchPrintType = 'copies';
+    let batchPrintCandidates = [];
+
+    let schoolSettings = {
+      school_name: 'ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง',
+      school_subtitle: 'Ban Mueang Thong Border Patrol Police School Library Management System',
+      logo_url: '',
+      logo_file_id: ''
+    };
+
+    function formatBE(isoStr) {
+      if (!isoStr || typeof isoStr !== 'string') return '-';
+      const parts = isoStr.slice(0, 10).split('-');
+      if (parts.length !== 3) return isoStr;
+      const y = parseInt(parts[0], 10);
+      const beYear = y < 2400 ? y + 543 : y;
+      return `${parts[2]}/${parts[1]}/${beYear}`;
+    }
+
+    function showToast(msg, isErr = false) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white ${isErr ? 'bg-rose-600' : 'bg-[#0284C7]'}`;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 3500);
+    }
+
+    function handleServerError(err) {
+      showToast('เกิดข้อผิดพลาด: ' + (err && err.message ? err.message : err), true);
+    }
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+    }
+
+    function navigate(view) {
+      document.querySelectorAll('.view-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`view-${view}`).classList.remove('hidden');
+      document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+      const btn = document.querySelector(`.nav-item[data-view="${view}"]`);
+      if (btn) btn.classList.add('active');
+      if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('-translate-x-full');
+
+      if (view === 'checkin') loadVisitStats();
+      if (view === 'opac') loadOpac();
+      if (view === 'dashboard') loadDashboard();
+      if (view === 'circulation') loadCirculation();
+      if (view === 'catalog') loadCatalog();
+      if (view === 'members') loadMembers();
+      if (view === 'fines') loadFines();
+      if (view === 'settings') loadSettings();
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function openLoginModal() { openModal('loginModal'); }
+
+    function switchLoginTab(tab) {
+      document.getElementById('loginStaffForm').classList.toggle('hidden', tab !== 'staff');
+      document.getElementById('loginMemberForm').classList.toggle('hidden', tab !== 'member');
+      document.getElementById('tabStaff').className = tab === 'staff' ? 'flex-1 py-2 border-b-2 border-[#0284C7] font-semibold text-[#0284C7]' : 'flex-1 py-2 text-slate-500';
+      document.getElementById('tabMember').className = tab === 'member' ? 'flex-1 py-2 border-b-2 border-[#0284C7] font-semibold text-[#0284C7]' : 'flex-1 py-2 text-slate-500';
+    }
+
+    function submitStaffLogin() {
+      const u = document.getElementById('loginUser').value.trim();
+      const p = document.getElementById('loginPass').value;
+      api
+        .withFailureHandler(handleServerError)
+        .withSuccessHandler(res => {
+          if (!res.success) return showToast(res.message, true);
+          currentStaff = res.user; currentMember = null;
+          updateAuthUI(); closeModal('loginModal'); navigate('dashboard');
+          showToast(`ยินดีต้อนรับ ${res.user.full_name}`);
+        }).loginStaff(u, p);
+    }
+
+    function submitMemberLogin() {
+      const id = document.getElementById('loginMemberId').value.trim();
+      api
+        .withFailureHandler(handleServerError)
+        .withSuccessHandler(res => {
+          if (!res.success) return showToast(res.message, true);
+          currentMember = res.member; currentStaff = null;
+          updateAuthUI(); closeModal('loginModal'); loadOpac();
+          showToast(`เข้าสู่ระบบในนาม ${res.member.full_name}`);
+        }).loginMember(id);
+    }
+
+    function logout() {
+      currentStaff = null; currentMember = null;
+      updateAuthUI(); navigate('opac');
+    }
+
+    function updateAuthUI() {
+      const area = document.getElementById('userStatusArea');
+      const staffNav = document.getElementById('staffNavGroup');
+      if (currentStaff) {
+        staffNav.classList.remove('hidden');
+        area.innerHTML = `<span class="text-slate-600 hidden sm:inline">${currentStaff.full_name} (${currentStaff.role})</span><button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium">ออกจากระบบ</button>`;
+      } else if (currentMember) {
+        staffNav.classList.add('hidden');
+        area.innerHTML = `<span class="text-slate-600 hidden sm:inline">${currentMember.full_name}</span><button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium">ออกจากระบบ</button>`;
+      } else {
+        staffNav.classList.add('hidden');
+        area.innerHTML = `<button onclick="openLoginModal()" class="btn-soft px-3 py-1.5 rounded-lg font-medium">เข้าสู่ระบบ</button>`;
+      }
+    }
+
+    // School Branding
+    function normalizeDriveImageUrl_(url, fileId) {
+      const cleanUrl = String(url || '').trim();
+      const idFromUrl =
+        (cleanUrl.match(/[?&]id=([a-zA-Z0-9_-]+)/) || [])[1] ||
+        (cleanUrl.match(/\/d\/([a-zA-Z0-9_-]+)/) || [])[1] ||
+        String(fileId || '').trim();
+      if (idFromUrl && /drive\.google\.com|docs\.google\.com|googleusercontent\.com/i.test(cleanUrl || 'drive.google.com')) {
+        return `https://lh3.googleusercontent.com/d/${idFromUrl}`;
+      }
+      return cleanUrl;
+    }
+
+    function applySchoolBranding(cfg) {
+      if (!cfg) return;
+      schoolSettings = { ...schoolSettings, ...cfg };
+      document.title = schoolSettings.school_name || 'ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง';
+
+      const headerTitle = document.querySelector('header h1');
+      const headerSub = document.querySelector('header p');
+      if (headerTitle) headerTitle.textContent = schoolSettings.school_name;
+      if (headerSub) headerSub.textContent = schoolSettings.school_subtitle || '';
+
+      const logoImg = document.getElementById('schoolLogoPreview');
+      const logoFallback = document.getElementById('schoolLogoFallback');
+      const headerLogoWrap = document.getElementById('headerLogoWrap');
+
+      const rawUrl = schoolSettings.logo_url || '';
+      const resolvedUrl = normalizeDriveImageUrl_(rawUrl, schoolSettings.logo_file_id);
+
+      if (resolvedUrl) {
+        if (logoImg) {
+          delete logoImg.dataset.fallbackTried;
+          logoImg.referrerPolicy = 'no-referrer';
+          logoImg.src = resolvedUrl;
+          logoImg.classList.remove('hidden');
+          logoImg.onerror = () => {
+            if (schoolSettings.logo_file_id && !logoImg.dataset.fallbackTried) {
+              logoImg.dataset.fallbackTried = '1';
+              api.withSuccessHandler(r => {
+                if (r && r.success && r.dataUrl) {
+                  schoolSettings.logo_url = r.dataUrl;
+                  logoImg.src = r.dataUrl;
+                  if (headerLogoWrap) {
+                    headerLogoWrap.innerHTML = `<img src="${r.dataUrl}" alt="logo" class="w-9 h-9 object-contain rounded-lg bg-white border border-slate-200">`;
+                  }
+                } else {
+                  logoImg.classList.add('hidden');
+                  if (logoFallback) logoFallback.classList.remove('hidden');
+                }
+              }).getLogoDataUrl(schoolSettings.logo_file_id);
+            } else {
+              logoImg.classList.add('hidden');
+              if (logoFallback) logoFallback.classList.remove('hidden');
+            }
+          };
+        }
+        if (logoFallback) logoFallback.classList.add('hidden');
+        if (headerLogoWrap) {
+          headerLogoWrap.innerHTML = `<img src="${resolvedUrl}" alt="logo" referrerpolicy="no-referrer" class="w-9 h-9 object-contain rounded-lg bg-white border border-slate-200">`;
+        }
+      } else {
+        if (logoImg) logoImg.classList.add('hidden');
+        if (logoFallback) logoFallback.classList.remove('hidden');
+      }
+    }
+
+    function loadSchoolSettings() {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res || !res.success) return;
+        applySchoolBranding(res.settings);
+        const nameEl = document.getElementById('cfgSchoolName');
+        const subEl = document.getElementById('cfgSchoolSubtitle');
+        const urlEl = document.getElementById('cfgLogoUrl');
+        if (nameEl) nameEl.value = res.settings.school_name || '';
+        if (subEl) subEl.value = res.settings.school_subtitle || '';
+        if (urlEl) urlEl.value = res.settings.logo_url || '';
+      }).getSchoolSettings();
+    }
+
+    function submitSchoolSettings() {
+      const schoolName = (document.getElementById('cfgSchoolName')?.value || '').trim();
+      const schoolSubtitle = (document.getElementById('cfgSchoolSubtitle')?.value || '').trim();
+      const logoUrl = (document.getElementById('cfgLogoUrl')?.value || '').trim();
+      const fileInput = document.getElementById('cfgLogoFile');
+      const file = fileInput && fileInput.files ? fileInput.files[0] : null;
+
+      if (!schoolName) return showToast('กรุณาระบุชื่อโรงเรียน / หน่วยงาน', true);
+
+      const sendPayload = (base64, filename) => {
+        api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+          showToast(res.message, !res.success);
+          if (res.success) {
+            if (fileInput) fileInput.value = '';
+            loadSchoolSettings();
+          }
+        }).saveSchoolSettings({
+          school_name: schoolName,
+          school_subtitle: schoolSubtitle,
+          logo_url: logoUrl,
+          logo_base64: base64 || '',
+          logo_filename: filename || ''
+        }, currentStaff?.user_id);
+      };
+
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = () => sendPayload(reader.result, file.name);
+        reader.readAsDataURL(file);
+      } else {
+        sendPayload('', '');
+      }
+    }
+
+    // Visitor Check-in / Check-out
+    function loadVisitStats() {
+      api
+        .withFailureHandler(handleServerError)
+        .withSuccessHandler(res => {
+          if (!res.success) return;
+          document.getElementById('statVisitToday').textContent = res.total_today;
+          document.getElementById('statVisitInside').textContent = res.currently_inside;
+        }).getTodayVisitStats();
+    }
+
+    function submitVisit(action) {
+      const input = document.getElementById('visitIdInput');
+      const id = input.value.trim();
+      if (!id) return showToast('กรุณากรอกรหัสสมาชิก หรือรหัสประจำตัว', true);
+
+      api
+        .withFailureHandler(handleServerError)
+        .withSuccessHandler(res => {
+          showToast(res.message, !res.success);
+          if (res.success) {
+            input.value = '';
+            if (res.stats) {
+              document.getElementById('statVisitToday').textContent = res.stats.total_today;
+              document.getElementById('statVisitInside').textContent = res.stats.currently_inside;
+            }
+          }
+        }).recordVisit(id, action);
+    }
+
+    // OPAC
+    function loadOpac() {
+      api
+        .withFailureHandler(handleServerError)
+        .withSuccessHandler(res => {
+          if (!res.success) return showToast(res.message, true);
+          opacCache = res.data;
+          const cats = [...new Set(opacCache.map(x => x.category).filter(Boolean))];
+          document.getElementById('opacCategory').innerHTML = '<option value="">ทุกหมวดหมู่</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+          renderOpac();
+        }).getOpacData();
+    }
+
+    function renderOpac() {
+      const q = document.getElementById('opacSearch').value.toLowerCase();
+      const cat = document.getElementById('opacCategory').value;
+      const st = document.getElementById('opacStatus').value;
+      const list = opacCache.filter(x => {
+        const matchQ = !q || [x.title, x.author, x.isbn, x.ddc_code, x.call_number].some(f => String(f || '').toLowerCase().includes(q));
+        const matchC = !cat || x.category === cat;
+        const matchS = !st || x.available_copies > 0;
+        return matchQ && matchC && matchS;
+      });
+      document.getElementById('opacGrid').innerHTML = list.map(b => `
+        <div class="pastel-card p-4 flex flex-col justify-between">
+          <div>
+            <div class="flex justify-between items-start gap-2 mb-1">
+              <span class="text-xs px-2 py-0.5 rounded bg-[#E0F2FE] text-[#0284C7] font-medium">${b.category || 'ทั่วไป'}</span>
+              <span class="text-xs font-semibold ${b.available_copies > 0 ? 'text-emerald-600' : 'text-rose-500'}">ว่าง ${b.available_copies}/${b.total_copies} เล่ม</span>
+            </div>
+            <h3 class="font-bold text-slate-800">${b.title}</h3>
+            <p class="text-sm text-slate-600">${b.author}</p>
+            <p class="text-xs text-slate-500 mt-1">เลขหมู่: ${b.ddc_code || '-'} | ชั้นวาง: ${b.locations}</p>
+          </div>
+          <div class="mt-3 pt-2 border-t flex justify-between items-center">
+            <span class="text-xs text-slate-400">ปี ${b.publish_year || '-'}</span>
+            ${currentMember ? `<button onclick="handleReserve('${b.title_id}')" class="btn-soft px-3 py-1 rounded text-xs font-medium">จองหนังสือ</button>` : `<span class="text-xs text-slate-400">เข้าสู่ระบบสมาชิกเพื่อจอง</span>`}
+          </div>
+        </div>
+      `).join('') || '<div class="col-span-full text-center text-slate-500 py-10">ไม่พบรายการหนังสือที่ค้นหา</div>';
+    }
+
+    function handleReserve(titleId) {
+      if (!currentMember) return openLoginModal();
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+      }).createReservation(currentMember.member_id, titleId);
+    }
+
+    // Dashboard
+    function loadDashboard() {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return showToast(res.message, true);
+        const s = res.stats;
+        document.getElementById('dashStats').innerHTML = [
+          ['เรื่องทั้งหมด', s.total_titles, 'text-[#0284C7]'],
+          ['เล่มทั้งหมด', s.total_copies, 'text-slate-800'],
+          ['พร้อมยืม', s.available, 'text-emerald-600'],
+          ['กำลังยืม', s.borrowed, 'text-sky-600'],
+          ['เกินกำหนด / ค้างปรับ', `${s.overdue} / ${s.unpaid_fines}฿`, 'text-rose-600']
+        ].map(([lbl, val, cls]) => `<div class="pastel-card p-4"><p class="text-xs text-slate-500">${lbl}</p><p class="text-2xl font-bold mt-1 ${cls}">${val}</p></div>`).join('');
+
+        const vo = res.visit_overview || {
+          daily_in: 0, daily_out: 0, inside_now: 0,
+          weekly_in: 0, monthly_in: 0, yearly_in: 0,
+          week_start: '', month_label: '', year_label: '',
+          monthly_trend: []
+        };
+        const yearBE = vo.year_label ? (Number(vo.year_label) + 543) : '';
+        document.getElementById('visitRangeCaption').textContent =
+          `สัปดาห์เริ่ม ${formatBE(vo.week_start)} | เดือน ${vo.month_label || '-'} | ปี พ.ศ. ${yearBE || '-'}`;
+        document.getElementById('visitInsideBadge').textContent =
+          `กำลังอยู่ภายใน ${vo.inside_now} คน (ออกวันนี้ ${vo.daily_out} ครั้ง)`;
+
+        document.getElementById('visitOverviewCards').innerHTML = [
+          ['รายวัน (เข้าวันนี้)', `${vo.daily_in} คน`, 'text-[#0284C7]'],
+          ['รายสัปดาห์', `${vo.weekly_in} คน`, 'text-sky-700'],
+          ['รายเดือน', `${vo.monthly_in} คน`, 'text-indigo-600'],
+          ['รายปี', `${vo.yearly_in} คน`, 'text-emerald-600']
+        ].map(([lbl, val, cls]) => `
+          <div class="bg-[#F8FAFC] border border-slate-200 rounded-lg p-3.5">
+            <div class="text-xs text-slate-500">${lbl}</div>
+            <div class="text-2xl font-bold mt-1 ${cls}">${val}</div>
+          </div>
+        `).join('');
+
+        const vCtx = document.getElementById('visitChart').getContext('2d');
+        if (visitChartInstance) visitChartInstance.destroy();
+        visitChartInstance = new Chart(vCtx, {
+          type: 'line',
+          data: {
+            labels: (vo.monthly_trend || []).map(x => x.month),
+            datasets: [{
+              label: 'ผู้เข้าใช้บริการรายเดือน (คน)',
+              data: (vo.monthly_trend || []).map(x => x.count),
+              borderColor: '#0284C7',
+              backgroundColor: 'rgba(56, 189, 248, 0.2)',
+              tension: 0.3,
+              fill: true
+            }]
+          },
+          options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        document.getElementById('popularList').innerHTML = res.popular.map((p, i) => `
+          <div class="flex justify-between items-center py-1.5 border-b last:border-0">
+            <span class="truncate pr-2">${i + 1}. ${p.title}</span>
+            <span class="text-xs font-semibold bg-[#E0F2FE] text-[#0284C7] px-2 py-0.5 rounded">${p.count} ครั้ง</span>
+          </div>
+        `).join('') || '<p class="text-slate-400">ยังไม่มีสถิติ</p>';
+
+        document.getElementById('overdueTableBody').innerHTML = res.overdue_list.map(o => `
+          <tr>
+            <td class="p-2.5">${o.tx_id}</td><td class="p-2.5">${o.book_title}</td>
+            <td class="p-2.5">${o.member_name}</td><td class="p-2.5">${formatBE(o.due_date)}</td>
+            <td class="p-2.5 text-right font-semibold text-rose-600">${o.overdue_days}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="5" class="p-4 text-center text-slate-400">ไม่มีรายการเกินกำหนด</td></tr>';
+
+        const ctx = document.getElementById('borrowChart').getContext('2d');
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels: res.chart.map(c => c.month),
+            datasets: [{ label: 'จำนวนการยืม (ครั้ง)', data: res.chart.map(c => c.count), backgroundColor: '#38BDF8', borderRadius: 6 }]
+          },
+          options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+      }).getDashboardData();
+    }
+
+    // Circulation
+    function loadCirculation() {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return;
+        document.getElementById('activeTxBody').innerHTML = res.active_txs.map(t => `
+          <tr>
+            <td class="p-2.5">${t.tx_id}</td><td class="p-2.5 font-mono text-xs">${t.copy_id}</td>
+            <td class="p-2.5">${t.book_title}</td><td class="p-2.5">${t.member_name}</td>
+            <td class="p-2.5">${formatBE(t.borrow_date)}</td><td class="p-2.5">${formatBE(t.due_date)}</td>
+            <td class="p-2.5">${t.renew_count}</td>
+            <td class="p-2.5 text-right"><button onclick="handleRenew('${t.tx_id}')" class="btn-soft px-2.5 py-1 rounded text-xs">ยืมต่อ</button></td>
+          </tr>
+        `).join('') || '<tr><td colspan="8" class="p-4 text-center text-slate-400">ไม่มีรายการยืมค้าง</td></tr>';
+
+        document.getElementById('reservationBody').innerHTML = res.reservations.map(r => `
+          <tr>
+            <td class="p-2.5">${r.res_id}</td><td class="p-2.5">${r.book_title}</td>
+            <td class="p-2.5">${r.member_name}</td><td class="p-2.5">${formatBE(r.res_date)}</td>
+            <td class="p-2.5 font-mono text-xs">${r.assigned_copy_id || '-'}</td>
+            <td class="p-2.5">${r.status}</td>
+          </tr>
+        `).join('') || '<tr><td colspan="6" class="p-4 text-center text-slate-400">ไม่มีรายการจอง</td></tr>';
+      }).getCirculationData();
+    }
+
+    function handleBorrow() {
+      const m = document.getElementById('borrowMemberId').value.trim();
+      const c = document.getElementById('borrowCopyId').value.trim();
+      if (!m || !c) return showToast('กรุณากรอกรหัสสมาชิกและรหัสเล่ม', true);
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) { document.getElementById('borrowCopyId').value = ''; loadCirculation(); }
+      }).borrowBook(m, c, currentStaff?.user_id);
+    }
+
+    function handleReturn() {
+      const c = document.getElementById('returnCopyId').value.trim();
+      if (!c) return showToast('กรุณากรอกรหัสเล่ม', true);
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        const alertBox = document.getElementById('returnAlertBox');
+        if (res.reservation_alert) { alertBox.textContent = res.reservation_alert; alertBox.classList.remove('hidden'); }
+        else alertBox.classList.add('hidden');
+        if (res.success) { document.getElementById('returnCopyId').value = ''; loadCirculation(); }
+      }).returnBook(c, currentStaff?.user_id);
+    }
+
+    function handleRenew(txId) {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) loadCirculation();
+      }).renewBook(txId, currentStaff?.user_id);
+    }
+
+    // Catalog
+    function loadCatalog() {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return;
+        opacCache = res.data;
+        document.getElementById('catalogTableBody').innerHTML = opacCache.map(b => `
+          <tr>
+            <td class="p-3 font-mono text-xs">${b.title_id}</td>
+            <td class="p-3"><div class="font-semibold">${b.title}</div><div class="text-xs text-slate-500">${b.author}</div></td>
+            <td class="p-3">${b.ddc_code || '-'}</td><td class="p-3">${b.category || '-'}</td>
+            <td class="p-3 text-center">${b.available_copies} / ${b.total_copies}</td>
+            <td class="p-3 text-right space-x-1">
+              <button onclick="openCopyModal('${b.title_id}')" class="btn-soft px-2 py-1 rounded text-xs">เล่มย่อย</button>
+              <button onclick="editTitle('${b.title_id}')" class="px-2 py-1 rounded text-xs bg-slate-100">แก้ไข</button>
+              <button onclick="removeTitle('${b.title_id}')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-600">ลบ</button>
+            </td>
+          </tr>
+        `).join('');
+      }).getOpacData();
+    }
+
+    function openTitleModal() {
+      ['t_id', 't_title', 't_author', 't_isbn', 't_ddc', 't_call', 't_cat', 't_pub', 't_year', 't_ed', 't_desc', 't_shelf', 't_price'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('t_qty').value = '1';
+      document.getElementById('t_initial_copies_box').classList.remove('hidden');
+      openModal('titleModal');
+    }
+
+    function editTitle(id) {
+      const b = opacCache.find(x => x.title_id === id);
+      if (!b) return;
+      document.getElementById('t_id').value = b.title_id;
+      document.getElementById('t_title').value = b.title;
+      document.getElementById('t_author').value = b.author;
+      document.getElementById('t_isbn').value = b.isbn;
+      document.getElementById('t_ddc').value = b.ddc_code;
+      document.getElementById('t_call').value = b.call_number;
+      document.getElementById('t_cat').value = b.category;
+      document.getElementById('t_pub').value = b.publisher;
+      document.getElementById('t_year').value = b.publish_year;
+      document.getElementById('t_ed').value = b.edition;
+      document.getElementById('t_desc').value = b.description;
+      document.getElementById('t_initial_copies_box').classList.add('hidden');
+      openModal('titleModal');
+    }
+
+    function submitTitle() {
+      const payload = {
+        title_id: document.getElementById('t_id').value,
+        title: document.getElementById('t_title').value.trim(),
+        author: document.getElementById('t_author').value.trim(),
+        isbn: document.getElementById('t_isbn').value.trim(),
+        ddc_code: document.getElementById('t_ddc').value.trim(),
+        call_number: document.getElementById('t_call').value.trim(),
+        category: document.getElementById('t_cat').value.trim(),
+        publisher: document.getElementById('t_pub').value.trim(),
+        publish_year: document.getElementById('t_year').value.trim(),
+        edition: document.getElementById('t_ed').value.trim(),
+        description: document.getElementById('t_desc').value.trim(),
+        initial_copies: document.getElementById('t_qty').value,
+        shelf_location: document.getElementById('t_shelf').value.trim(),
+        price: document.getElementById('t_price').value
+      };
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) { closeModal('titleModal'); loadCatalog(); }
+      }).saveTitle(payload, currentStaff?.user_id);
+    }
+
+    function removeTitle(id) {
+      if (!confirm('ยืนยันการลบข้อมูลหนังสือเรื่องนี้?')) return;
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) loadCatalog();
+      }).deleteTitle(id, currentStaff?.user_id);
+    }
+
+    function openCopyModal(titleId) {
+      const b = opacCache.find(x => x.title_id === titleId);
+      if (!b) return;
+      document.getElementById('c_title_id').value = titleId;
+      document.getElementById('c_copy_id').value = '';
+      document.getElementById('c_qty').value = '1';
+      document.getElementById('copyModalTitle').textContent = `เล่มย่อย: ${b.title}`;
+      document.getElementById('copyListArea').innerHTML = (b.copies || []).map(c => `
+        <div class="flex justify-between items-center p-2.5 border rounded-lg">
+          <div>
+            <span class="font-mono font-semibold">${c.copy_id}</span>
+            <span class="text-slate-500 ml-2">ชั้นวาง: ${c.shelf_location || '-'} | สถานะ: ${c.status}</span>
+          </div>
+          <button onclick="printBarcode('${c.copy_id}')" class="btn-soft px-2.5 py-1 rounded text-xs">พิมพ์บาร์โค้ด/QR</button>
+        </div>
+      `).join('') || '<p class="text-slate-400">ยังไม่มีเล่มย่อย</p>';
+      openModal('copyModal');
+    }
+
+    function submitCopy() {
+      const titleId = document.getElementById('c_title_id').value;
+      const customCopyId = document.getElementById('c_copy_id').value.trim();
+      const shelf = document.getElementById('c_shelf').value.trim();
+      const price = document.getElementById('c_price').value;
+      const status = document.getElementById('c_status').value;
+      const qty = customCopyId ? 1 : Math.max(1, parseInt(document.getElementById('c_qty')?.value || '1', 10) || 1);
+
+      const payload = {
+        title_id: titleId,
+        copy_id: customCopyId,
+        shelf_location: shelf,
+        price: price,
+        status: status
+      };
+
+      api
+        .withFailureHandler(handleServerError)
+        .withSuccessHandler(res => {
+          showToast(res.message, !res.success);
+          if (res.success) {
+            closeModal('copyModal');
+            loadCatalog();
+          }
+        })
+        .saveCopiesBatch(payload, qty, currentStaff?.user_id);
+    }
+
+    // Barcode / QR & CR80 Print
+    function getLabelMode() {
+      const sel = document.getElementById('labelMode');
+      return sel ? sel.value : 'both';
+    }
+
+    function renderLabelsToPrintArea(items) {
+      const mode = getLabelMode();
+      const seen = new Set();
+      const uniqueItems = (items || []).filter(item => {
+        const code = String(item.code || '').trim();
+        if (!code || seen.has(code)) return false;
+        seen.add(code);
+        return true;
+      });
+
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div class="print-grid">${uniqueItems.map((item, idx) => `
+        <div class="label-card">
+          <div class="flex items-center justify-center gap-3">
+            ${mode !== 'qr' ? `<svg id="bc-item-${idx}"></svg>` : ''}
+            ${mode !== 'barcode' ? `<div id="qr-item-${idx}" class="flex items-center justify-center"></div>` : ''}
+          </div>
+          <div class="text-[11px] font-mono mt-1 text-slate-700">${item.code}</div>
+        </div>
+      `).join('')}</div>`;
+
+      uniqueItems.forEach((item, idx) => {
+        if (mode !== 'qr') {
+          JsBarcode(`#bc-item-${idx}`, item.code, { format: 'CODE128', width: 1.5, height: 44, displayValue: false, margin: 2 });
+        }
+        if (mode !== 'barcode' && typeof QRCode !== 'undefined') {
+          new QRCode(document.getElementById(`qr-item-${idx}`), { text: item.code, width: 72, height: 72 });
+        }
+      });
+
+      setTimeout(() => window.print(), 250);
+    }
+
+    function printBarcode(copyId) {
+      renderLabelsToPrintArea([{ code: copyId }]);
+    }
+
+    function renderMemberCardsToPrintArea(members) {
+      const mode = getLabelMode();
+      const seen = new Set();
+      const uniqueMembers = (members || []).filter(m => {
+        const code = String(m.member_id || '').trim();
+        if (!code || seen.has(code)) return false;
+        seen.add(code);
+        return true;
+      });
+
+      const resolvedLogo = normalizeDriveImageUrl_(schoolSettings.logo_url, schoolSettings.logo_file_id);
+      const area = document.getElementById('printArea');
+      area.innerHTML = `<div class="id-card-grid">${uniqueMembers.map((m, idx) => {
+        const initial = String(m.full_name || 'S').trim().charAt(0) || 'S';
+        const avatarHtml = resolvedLogo
+          ? `<img src="${resolvedLogo}" alt="logo" referrerpolicy="no-referrer">`
+          : initial;
+        return `
+          <div class="id-card">
+            <div class="id-card-header">
+              <div style="min-width:0;padding-right:2mm;">
+                <div class="id-card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${schoolSettings.school_name || 'บัตรสมาชิกห้องสมุด'}</div>
+                <div class="id-card-sub">LIBRARY MEMBER CARD</div>
+              </div>
+              <span style="font-size:6.5pt;font-weight:600;color:#0369A1;white-space:nowrap;">${m.type_name || m.member_type_id || 'สมาชิก'}</span>
+            </div>
+
+            <div class="id-card-body">
+              <div class="id-card-avatar">${avatarHtml}</div>
+              <div style="min-width:0;">
+                <div class="id-card-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.full_name}</div>
+                <div class="id-card-meta">
+                  <div>รหัสประจำตัว / สมาชิก: <strong style="font-family:monospace;">${m.member_id}</strong></div>
+                  <div>แผนก/ชั้น: ${m.department_or_role || '-'}</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="id-card-codes">
+              ${mode !== 'qr' ? `<svg id="card-bc-${idx}" style="max-width:100%;"></svg>` : ''}
+              ${mode !== 'barcode' ? `<div id="card-qr-${idx}" style="flex-shrink:0;"></div>` : ''}
+            </div>
+
+            <div class="id-card-footer">
+              <span>สถานะ: ${m.status || 'Active'}</span>
+              <span>หมดอายุ: ${formatBE(m.card_expiry_date)}</span>
+            </div>
+          </div>
+        `;
+      }).join('')}</div>`;
+
+      uniqueMembers.forEach((m, idx) => {
+        if (mode !== 'qr') {
+          JsBarcode(`#card-bc-${idx}`, m.member_id, { format: 'CODE128', width: 1.25, height: 26, displayValue: false, margin: 0 });
+        }
+        if (mode !== 'barcode' && typeof QRCode !== 'undefined') {
+          new QRCode(document.getElementById(`card-qr-${idx}`), { text: m.member_id, width: 44, height: 44 });
+        }
+      });
+
+      setTimeout(() => window.print(), 250);
+    }
+
+    function printMemberById(memberId) {
+      const m = membersCache.find(x => x.member_id === memberId);
+      if (!m) return;
+      renderMemberCardsToPrintArea([m]);
+    }
+
+    function openBatchPrintModal(type) {
+      batchPrintType = type;
+      if (type === 'copies') {
+        document.getElementById('batchPrintTitle').textContent = 'พิมพ์บาร์โค้ด / QR Code หนังสือ (เลือกหลายเล่ม)';
+        batchPrintCandidates = [];
+        opacCache.forEach(b => {
+          (b.copies || []).forEach(c => {
+            batchPrintCandidates.push({
+              code: c.copy_id,
+              title: b.title,
+              subtitle: `ชั้นวาง: ${c.shelf_location || '-'} | ${c.status}`
+            });
+          });
+        });
+        paintBatchCandidates();
+        openModal('batchPrintModal');
+      } else {
+        document.getElementById('batchPrintTitle').textContent = 'พิมพ์บัตร / QR Code สมาชิก (เลือกหลายคน)';
+        const buildFromMembers = (arr) => {
+          batchPrintCandidates = arr.map(m => ({
+            code: m.member_id,
+            title: m.full_name,
+            subtitle: `${m.type_name || m.member_type_id} | ${m.status}`
+          }));
+          paintBatchCandidates();
+          openModal('batchPrintModal');
+        };
+        if (membersCache.length) {
+          buildFromMembers(membersCache);
+        } else {
+          api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+            if (!res.success) return showToast(res.message, true);
+            membersCache = res.members;
+            buildFromMembers(membersCache);
+          }).getMembersData();
+        }
+      }
+    }
+
+    function paintBatchCandidates() {
+      const listEl = document.getElementById('batchPrintList');
+      listEl.innerHTML = batchPrintCandidates.map((item, i) => `
+        <label class="flex items-center gap-3 p-2.5 hover:bg-slate-50 cursor-pointer">
+          <input type="checkbox" class="batch-check rounded" data-index="${i}" checked>
+          <span class="font-mono text-xs font-semibold text-[#0284C7]">${item.code}</span>
+          <span class="font-medium text-slate-800 truncate">${item.title}</span>
+          <span class="text-xs text-slate-500 ml-auto">${item.subtitle}</span>
+        </label>
+      `).join('') || '<div class="p-4 text-center text-slate-400">ไม่มีข้อมูลสำหรับพิมพ์</div>';
+    }
+
+    function toggleSelectAllLabels(checked) {
+      document.querySelectorAll('.batch-check').forEach(cb => { cb.checked = checked; });
+    }
+
+    function executeBatchPrint() {
+      const selected = [];
+      document.querySelectorAll('.batch-check:checked').forEach(cb => {
+        const idx = Number(cb.dataset.index);
+        if (batchPrintCandidates[idx]) selected.push(batchPrintCandidates[idx]);
+      });
+      if (!selected.length) return showToast('กรุณาเลือกรายการอย่างน้อย 1 รายการ', true);
+      closeModal('batchPrintModal');
+
+      if (batchPrintType === 'members') {
+        const codes = new Set(selected.map(s => s.code));
+        const selectedMembers = membersCache.filter(m => codes.has(m.member_id));
+        renderMemberCardsToPrintArea(selectedMembers);
+      } else {
+        renderLabelsToPrintArea(selected);
+      }
+    }
+
+    // Members
+    function loadMembers() {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return;
+        membersCache = res.members;
+        memberTypesCache = res.types;
+        document.getElementById('m_type').innerHTML = res.types.map(t => `<option value="${t.member_type_id}">${t.type_name} (สูงสุด ${t.max_books} เล่ม)</option>`).join('');
+        document.getElementById('membersTableBody').innerHTML = res.members.map(m => `
+          <tr>
+            <td class="p-3 font-mono text-xs">${esc(m.member_id)}</td>
+            <td class="p-3 font-semibold">${esc(m.full_name)}</td>
+            <td class="p-3">${esc(m.type_name)}</td>
+            <td class="p-3">${formatBE(m.card_expiry_date)}</td>
+            <td class="p-3 text-center">${m.active_borrows}</td>
+            <td class="p-3 text-right ${m.unpaid_fines > 0 ? 'text-rose-600 font-semibold' : ''}">${m.unpaid_fines} ฿</td>
+            <td class="p-3">${esc(m.status)}</td>
+            <td class="p-3 text-right space-x-1">
+              <button onclick="printMemberById('${esc(m.member_id)}')" class="btn-soft px-2 py-1 rounded text-xs">พิมพ์บัตร</button>
+              <button onclick="editMemberById('${esc(m.member_id)}')" class="px-2 py-1 rounded text-xs bg-slate-100">แก้ไข</button>
+              <button onclick="removeMember('${esc(m.member_id)}')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-600">ลบ</button>
+            </td>
+          </tr>
+        `).join('');
+      }).getMembersData();
+    }
+
+    function openMemberModal() {
+      document.getElementById('m_original_id').value = '';
+      const codeInput = document.getElementById('m_code');
+      codeInput.value = '';
+      codeInput.disabled = false;
+      ['m_name', 'm_dept', 'm_email', 'm_phone', 'm_expiry'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('m_status').value = 'Active';
+      openModal('memberModal');
+    }
+
+    function editMemberById(memberId) {
+      const m = membersCache.find(x => String(x.member_id) === String(memberId));
+      if (m) editMember(m);
+    }
+
+    function editMember(m) {
+      document.getElementById('m_original_id').value = m.member_id;
+      const codeInput = document.getElementById('m_code');
+      codeInput.value = m.member_id;
+      codeInput.disabled = true;
+      document.getElementById('m_name').value = m.full_name;
+      document.getElementById('m_dept').value = m.department_or_role;
+      document.getElementById('m_type').value = m.member_type_id;
+      document.getElementById('m_email').value = m.email;
+      document.getElementById('m_phone').value = m.phone;
+      document.getElementById('m_expiry').value = m.card_expiry_date;
+      document.getElementById('m_status').value = m.status;
+      openModal('memberModal');
+    }
+
+    function submitMember() {
+      const originalId = document.getElementById('m_original_id').value.trim();
+      const memberId = (originalId || document.getElementById('m_code').value.trim());
+      const fullName = document.getElementById('m_name').value.trim();
+      if (!memberId) return showToast('กรุณากรอกรหัสนักเรียน / รหัสสมาชิก', true);
+      if (!fullName) return showToast('กรุณากรอกชื่อ-นามสกุล', true);
+
+      const payload = {
+        member_id: memberId,
+        is_edit: Boolean(originalId),
+        full_name: fullName,
+        department_or_role: document.getElementById('m_dept').value.trim(),
+        member_type_id: document.getElementById('m_type').value,
+        email: document.getElementById('m_email').value.trim(),
+        phone: document.getElementById('m_phone').value.trim(),
+        card_expiry_date: document.getElementById('m_expiry').value,
+        status: document.getElementById('m_status').value
+      };
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) { closeModal('memberModal'); loadMembers(); }
+      }).saveMember(payload, currentStaff?.user_id);
+    }
+
+    function removeMember(memberId) {
+      if (!confirm(`ยืนยันการลบสมาชิก ${memberId} ออกจากระบบและชีตหรือไม่?`)) return;
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) loadMembers();
+      }).deleteMember(memberId, currentStaff?.user_id);
+    }
+
+    function openMemberTypeModal() {
+      resetMemberTypeForm();
+      renderMemberTypesTable();
+      openModal('memberTypeModal');
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return;
+        memberTypesCache = res.types || [];
+        membersCache = res.members || [];
+        document.getElementById('m_type').innerHTML = memberTypesCache.map(t => `<option value="${esc(t.member_type_id)}">${esc(t.type_name)} (สูงสุด ${t.max_books} เล่ม)</option>`).join('');
+        renderMemberTypesTable();
+      }).getMembersData();
+    }
+
+    function renderMemberTypesTable() {
+      const tbody = document.getElementById('memberTypesTableBody');
+      if (!tbody) return;
+      tbody.innerHTML = (memberTypesCache || []).map(t => `
+        <tr>
+          <td class="p-2.5 font-mono text-xs">${esc(t.member_type_id)}</td>
+          <td class="p-2.5 font-medium">${esc(t.type_name)}</td>
+          <td class="p-2.5 text-center">${t.max_books} เล่ม</td>
+          <td class="p-2.5 text-center">${t.loan_days} วัน</td>
+          <td class="p-2.5 text-center">${t.fine_per_day} ฿</td>
+          <td class="p-2.5 text-center">${t.max_renewals} ครั้ง</td>
+          <td class="p-2.5 text-right space-x-1 whitespace-nowrap">
+            <button onclick="editMemberTypeById('${esc(t.member_type_id)}')" class="btn-soft px-2 py-1 rounded text-xs">แก้ไข</button>
+            <button onclick="removeMemberType('${esc(t.member_type_id)}')" class="px-2 py-1 rounded text-xs bg-rose-50 text-rose-600">ลบ</button>
+          </td>
+        </tr>
+      `).join('') || '<tr><td colspan="7" class="p-4 text-center text-slate-400">ยังไม่มีข้อมูลประเภทสมาชิก</td></tr>';
+    }
+
+    function resetMemberTypeForm() {
+      document.getElementById('mtFormTitle').textContent = 'เพิ่มประเภทสมาชิกใหม่';
+      document.getElementById('mt_original_id').value = '';
+      const idInput = document.getElementById('mt_id');
+      idInput.value = '';
+      idInput.disabled = false;
+      document.getElementById('mt_name').value = '';
+      document.getElementById('mt_max_books').value = '5';
+      document.getElementById('mt_loan_days').value = '14';
+      document.getElementById('mt_fine_per_day').value = '5';
+      document.getElementById('mt_max_renewals').value = '2';
+    }
+
+    function editMemberTypeById(typeId) {
+      const t = (memberTypesCache || []).find(x => String(x.member_type_id) === String(typeId));
+      if (!t) return;
+      document.getElementById('mtFormTitle').textContent = `แก้ไขประเภทสมาชิก: ${t.member_type_id}`;
+      document.getElementById('mt_original_id').value = t.member_type_id;
+      const idInput = document.getElementById('mt_id');
+      idInput.value = t.member_type_id;
+      idInput.disabled = true;
+      document.getElementById('mt_name').value = t.type_name || '';
+      document.getElementById('mt_max_books').value = t.max_books ?? 5;
+      document.getElementById('mt_loan_days').value = t.loan_days ?? 14;
+      document.getElementById('mt_fine_per_day').value = t.fine_per_day ?? 5;
+      document.getElementById('mt_max_renewals').value = t.max_renewals ?? 2;
+    }
+
+    function submitMemberType() {
+      const originalId = document.getElementById('mt_original_id').value.trim();
+      const typeName = document.getElementById('mt_name').value.trim();
+      if (!typeName) return showToast('กรุณากรอกชื่อประเภทสมาชิก', true);
+
+      const payload = {
+        member_type_id: originalId || document.getElementById('mt_id').value.trim(),
+        is_edit: Boolean(originalId),
+        type_name: typeName,
+        max_books: document.getElementById('mt_max_books').value,
+        loan_days: document.getElementById('mt_loan_days').value,
+        fine_per_day: document.getElementById('mt_fine_per_day').value,
+        max_renewals: document.getElementById('mt_max_renewals').value
+      };
+
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) {
+          resetMemberTypeForm();
+          loadMembers();
+          api.withFailureHandler(handleServerError).withSuccessHandler(r => {
+            if (r.success) {
+              memberTypesCache = r.types || [];
+              renderMemberTypesTable();
+            }
+          }).getMembersData();
+        }
+      }).saveMemberType(payload, currentStaff?.user_id);
+    }
+
+    function removeMemberType(typeId) {
+      if (!confirm(`ยืนยันการลบประเภทสมาชิก ${typeId} หรือไม่?`)) return;
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) {
+          if (document.getElementById('mt_original_id').value.trim() === typeId) resetMemberTypeForm();
+          loadMembers();
+          api.withFailureHandler(handleServerError).withSuccessHandler(r => {
+            if (r.success) {
+              memberTypesCache = r.types || [];
+              renderMemberTypesTable();
+            }
+          }).getMembersData();
+        }
+      }).deleteMemberType(typeId, currentStaff?.user_id);
+    }
+
+    // Fines
+    function loadFines() {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return;
+        finesCache = res.fines || [];
+        document.getElementById('finesTableBody').innerHTML = finesCache.map(f => `
+          <tr>
+            <td class="p-3 font-mono text-xs">${esc(f.fine_id)}</td>
+            <td class="p-3">${esc(f.member_name)}</td>
+            <td class="p-3">${esc(f.reason)}</td>
+            <td class="p-3 text-right font-semibold">${f.amount}</td>
+            <td class="p-3">${esc(f.status)}</td>
+            <td class="p-3 text-xs text-slate-500">${esc(f.note || '-')}</td>
+            <td class="p-3 text-right space-x-1">
+              ${f.status === 'Unpaid' ? `
+                <button onclick="changeFine('${esc(f.fine_id)}','Paid')" class="btn-primary px-2 py-1 rounded text-xs">รับชำระ</button>
+                <button onclick="waiveFine('${esc(f.fine_id)}')" class="px-2 py-1 rounded text-xs bg-slate-100">ยกเว้น</button>
+              ` : `<button onclick="printReceiptById('${esc(f.fine_id)}')" class="btn-soft px-2 py-1 rounded text-xs">พิมพ์ใบเสร็จ</button>`}
+            </td>
+          </tr>
+        `).join('') || '<tr><td colspan="7" class="p-4 text-center text-slate-400">ไม่มีรายการค่าปรับ</td></tr>';
+      }).getFinesData();
+    }
+
+    function printReceiptById(fineId) {
+      const f = finesCache.find(x => String(x.fine_id) === String(fineId));
+      if (f) printReceipt(f);
+    }
+
+    function changeFine(id, status, note = '') {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) loadFines();
+      }).updateFineStatus(id, status, note, currentStaff?.user_id);
+    }
+    function waiveFine(id) {
+      const reason = prompt('ระบุเหตุผลการยกเว้นค่าปรับ:');
+      if (!reason) return;
+      changeFine(id, 'Waived', reason);
+    }
+    function printReceipt(f) {
+      document.getElementById('printArea').innerHTML = `
+        <div class="max-w-md mx-auto border p-6 space-y-2 text-sm">
+          <h2 class="text-lg font-bold text-center">ใบเสร็จรับเงินค่าปรับห้องสมุด</h2>
+          <p class="text-xs text-center text-slate-500">${schoolSettings.school_name}</p>
+          <p>เลขที่ใบเสร็จ: ${f.fine_id}</p>
+          <p>สมาชิก: ${f.member_name} (${f.member_id})</p>
+          <p>สาเหตุ: ${f.reason} (${f.note || '-'})</p>
+          <p class="text-lg font-bold pt-2 border-t">ยอดชำระ: ${f.amount} บาท</p>
+          <p>วันที่ชำระ: ${formatBE(f.paid_date)}</p>
+        </div>
+      `;
+      window.print();
+    }
+
+    // Stocktaking
+    function runStocktaking() {
+      const ids = document.getElementById('stockInput').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return showToast(res.message, true);
+        const box = document.getElementById('stockResult');
+        box.classList.remove('hidden');
+        const renderList = (arr, color, title) => `
+          <div class="pastel-card p-4">
+            <h4 class="font-bold ${color} mb-2">${title} (${arr.length})</h4>
+            <ul class="text-xs space-y-1 max-h-60 overflow-y-auto">${arr.map(x => `<li>${x.copy_id} - ${x.title}</li>`).join('') || '<li class="text-slate-400">- ไม่มี -</li>'}</ul>
+          </div>`;
+        box.innerHTML = renderList(res.matched, 'text-emerald-600', 'พบตรงตามระบบ') +
+          renderList(res.mismatch, 'text-amber-600', 'พบแต่สถานะไม่ตรง') +
+          renderList(res.missing, 'text-rose-600', 'ไม่พบเล่มบนชั้น (Available)');
+      }).getStocktakingSummary(ids);
+    }
+
+    // Settings & CSV
+    function loadSettings() {
+      loadSchoolSettings();
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return;
+        document.getElementById('holidayList').innerHTML = res.holidays.map(h => `
+          <li class="py-1.5 flex justify-between"><span>${formatBE(h.holiday_date)} - ${h.holiday_name}</span>
+          <button onclick="removeHoliday(${h._rowIndex})" class="text-rose-500 text-xs">ลบ</button></li>
+        `).join('') || '<li class="text-slate-400 py-2">ไม่มีข้อมูลวันหยุด</li>';
+        document.getElementById('staffList').innerHTML = res.users.map(u => `
+          <li class="py-1.5 flex justify-between"><span>${u.full_name} (${u.username})</span><span class="text-xs bg-slate-100 px-2 py-0.5 rounded">${u.role}</span></li>
+        `).join('');
+        document.getElementById('auditLogBody').innerHTML = res.logs.map(l => `
+          <tr><td class="p-2">${l.timestamp}</td><td class="p-2">${l.user_id}</td><td class="p-2 font-semibold">${l.action}</td><td class="p-2">${l.detail}</td></tr>
+        `).join('');
+      }).getSettingsAndAdminData();
+    }
+
+    function handleAddHoliday() {
+      const d = document.getElementById('holDate').value;
+      const n = document.getElementById('holName').value.trim();
+      if (!d || !n) return showToast('กรุณากรอกวันที่และชื่อวันหยุด', true);
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => { showToast(res.message); loadSettings(); }).addHoliday(d, n, currentStaff?.user_id);
+    }
+    function removeHoliday(rowIdx) {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => { showToast(res.message); loadSettings(); }).deleteHoliday(rowIdx, currentStaff?.user_id);
+    }
+    function handleAddStaff() {
+      const p = {
+        username: document.getElementById('stUser').value.trim(),
+        password: document.getElementById('stPass').value,
+        full_name: document.getElementById('stName').value.trim(),
+        role: document.getElementById('stRole').value
+      };
+      if (!p.username || !p.password) return showToast('กรุณากรอกข้อมูลให้ครบ', true);
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => { showToast(res.message); loadSettings(); }).addStaffUser(p, currentStaff?.user_id);
+    }
+    function downloadCSV(sheetName) {
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        if (!res.success) return showToast(res.message, true);
+        const blob = new Blob([res.csv], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = res.filename;
+        a.click();
+      }).exportReportCSV(sheetName);
+    }
+
+    // Barcode Scanner
+    function setScannerContext(targetInputId, nextAction) {
+      activeScanTargetId = targetInputId;
+      activeScanNextAction = nextAction;
+    }
+
+    function applyScannedCode(val) {
+      const clean = String(val || '').trim();
+      if (!clean) return;
+      if (activeScanTargetId && document.getElementById(activeScanTargetId)) {
+        document.getElementById(activeScanTargetId).value = clean;
+      }
+      closeScanner();
+      showToast(`สแกนรหัสสำเร็จ: ${clean}`);
+      if (activeScanNextAction === 'focusCopy') document.getElementById('borrowCopyId')?.focus();
+      if (activeScanNextAction === 'borrow') handleBorrow();
+      if (activeScanNextAction === 'return') handleReturn();
+      if (activeScanNextAction === 'visitIn') submitVisit('IN');
+    }
+
+    async function openScanner(targetInputId, nextAction) {
+      setScannerContext(targetInputId, nextAction);
+      const readerEl = document.getElementById('qrReader');
+      const errBox = document.getElementById('scannerErrorBox');
+      if (errBox) { errBox.classList.add('hidden'); errBox.textContent = ''; }
+      if (readerEl) readerEl.innerHTML = 'กำลังตรวจสอบกล้อง...';
+      openModal('scannerModal');
+
+      if (scannerStarting) return;
+      scannerStarting = true;
+
+      try {
+        if (html5QrScanner) {
+          try { await html5QrScanner.stop(); } catch (_) { }
+          try { await html5QrScanner.clear(); } catch (_) { }
+          html5QrScanner = null;
+        }
+        if (typeof Html5Qrcode === 'undefined') throw new Error('ไม่พบไลบรารี html5-qrcode');
+        const cameras = await Html5Qrcode.getCameras();
+        if (!cameras || !cameras.length) throw new Error('ไม่พบกล้องบนอุปกรณ์นี้ หรือเบราว์เซอร์ปฏิเสธการเข้าถึงกล้อง');
+        const backCam = cameras.find(c => /back|rear|environment/i.test(c.label)) || cameras[0];
+        html5QrScanner = new Html5Qrcode('qrReader');
+        await html5QrScanner.start(
+          backCam.id,
+          { fps: 10, qrbox: { width: 240, height: 150 } },
+          (decodedText) => applyScannedCode(decodedText),
+          () => { }
+        );
+      } catch (err) {
+        const msg = (err && err.message) ? err.message : String(err);
+        if (readerEl) readerEl.innerHTML = 'ไม่สามารถเปิดสตรีมกล้องได้ในหน้าต่างนี้';
+        if (errBox) {
+          errBox.textContent = `สาเหตุ: ${msg} (สามารถใช้ปุ่มเลือกรูป/ถ่ายรูปด้านล่าง หรือใช้เครื่องยิงบาร์โค้ด USB สแกนลงช่องรหัสได้โดยตรง)`;
+          errBox.classList.remove('hidden');
+        }
+      } finally {
+        scannerStarting = false;
+      }
+    }
+
+    async function scanQrFromFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const errBox = document.getElementById('scannerErrorBox');
+      try {
+        if (typeof Html5Qrcode === 'undefined') throw new Error('ไม่พบไลบรารี html5-qrcode');
+        const tempScanner = new Html5Qrcode('qrReader');
+        const decodedText = await tempScanner.scanFile(file, true);
+        await tempScanner.clear();
+        applyScannedCode(decodedText);
+      } catch (err) {
+        if (errBox) {
+          errBox.textContent = 'อ่านรหัสจากรูปไม่สำเร็จ: ' + (err && err.message ? err.message : err);
+          errBox.classList.remove('hidden');
+        }
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function closeScanner() {
+      closeModal('scannerModal');
+      if (html5QrScanner) {
+        try { await html5QrScanner.stop(); } catch (_) { }
+        try { await html5QrScanner.clear(); } catch (_) { }
+        html5QrScanner = null;
+      }
+    }
+
+    document.getElementById('borrowMemberId')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); document.getElementById('borrowCopyId')?.focus(); }
+    });
+    document.getElementById('borrowCopyId')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleBorrow(); }
+    });
+    document.getElementById('returnCopyId')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleReturn(); }
+    });
+    document.getElementById('visitIdInput')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); submitVisit('IN'); }
+    });
+    document.getElementById('loginPass')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); submitStaffLogin(); }
+    });
+    document.getElementById('loginMemberId')?.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); submitMemberLogin(); }
+    });
+
+    // Init
+    loadSchoolSettings();
+    loadOpac();
+    loadVisitStats();
+  </script>
+</body>
+
+</html>
