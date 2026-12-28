@@ -202,7 +202,35 @@
       background: rgba(255, 255, 255, 0.92);
       border: 0.25mm solid #CBD5E1;
       border-radius: 1.8mm;
-      padding: 1.2mm 2mm;
+      padding: 1mm 2mm;
+      height: 13.5mm;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+
+    .id-card-codes svg {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      height: 9.5mm !important;
+      width: auto !important;
+      display: block;
+    }
+
+    .id-card-codes .qr-box {
+      flex: 0 0 auto;
+      width: 11mm;
+      height: 11mm;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .id-card-codes .qr-box img,
+    .id-card-codes .qr-box canvas {
+      width: 11mm !important;
+      height: 11mm !important;
+      display: block;
     }
 
     .id-card-footer {
@@ -211,6 +239,25 @@
       font-size: 6.2pt;
       color: #475569;
       padding-top: 1mm;
+      flex-shrink: 0;
+      line-height: 1.2;
+    }
+
+    .print-page {
+      break-after: page;
+      page-break-after: always;
+    }
+
+    .print-page:last-child {
+      break-after: auto;
+      page-break-after: auto;
+    }
+
+    .label-card svg {
+      max-width: 100%;
+      height: 38px !important;
+      width: auto !important;
+      display: block;
     }
 
     .print-only {
@@ -223,41 +270,59 @@
         margin: 8mm;
       }
 
-      body * {
-        visibility: hidden !important;
+      html,
+      body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        height: auto !important;
+        overflow: visible !important;
       }
 
-      #printArea,
-      #printArea * {
-        visibility: visible !important;
+      body > :not(#printArea) {
+        display: none !important;
       }
 
       #printArea {
         display: block !important;
-        position: fixed;
-        inset: 0;
+        position: static !important;
+        inset: auto !important;
+        width: 100% !important;
+        height: auto !important;
         padding: 0 !important;
-        background: #FFFFFF;
+        margin: 0 !important;
+        background: #FFFFFF !important;
+        overflow: visible !important;
       }
 
       .print-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 8px;
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+        gap: 4mm !important;
+        align-content: start !important;
       }
 
       .label-card {
-        border: 1px solid #CBD5E1;
-        padding: 8px;
+        border: 0.3mm solid #CBD5E1 !important;
+        padding: 3mm !important;
+        overflow: hidden !important;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
       }
 
       .id-card-grid {
-        grid-template-columns: repeat(2, 85.6mm);
-        gap: 6mm;
+        display: grid !important;
+        grid-template-columns: repeat(2, 85.6mm) !important;
+        gap: 5mm 6mm !important;
+        justify-content: center !important;
+        align-content: start !important;
       }
 
       .id-card {
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
     }
   </style>
@@ -2037,6 +2102,14 @@
       return sel ? sel.value : 'both';
     }
 
+    function chunkArray_(arr, size) {
+      const out = [];
+      for (let i = 0; i < arr.length; i += size) {
+        out.push(arr.slice(i, i + size));
+      }
+      return out;
+    }
+
     function renderLabelsToPrintArea(items) {
       const mode = getLabelMode();
       const seen = new Set();
@@ -2047,27 +2120,36 @@
         return true;
       });
 
+      const pages = chunkArray_(uniqueItems, 18); // 3 คอลัมน์ x 6 แถว ต่อหน้า A4
+      let globalIdx = 0;
       const area = document.getElementById('printArea');
-      area.innerHTML = `<div class="print-grid">${uniqueItems.map((item, idx) => `
-        <div class="label-card">
-          <div class="flex items-center justify-center gap-3">
-            ${mode !== 'qr' ? `<svg id="bc-item-${idx}"></svg>` : ''}
-            ${mode !== 'barcode' ? `<div id="qr-item-${idx}" class="flex items-center justify-center"></div>` : ''}
-          </div>
-          <div class="text-[11px] font-mono mt-1 text-slate-700">${item.code}</div>
+      area.innerHTML = pages.map(pageItems => `
+        <div class="print-page">
+          <div class="print-grid">${pageItems.map(item => {
+            const idx = globalIdx++;
+            return `
+              <div class="label-card">
+                <div class="flex items-center justify-center gap-2 overflow-hidden">
+                  ${mode !== 'qr' ? `<svg id="bc-item-${idx}"></svg>` : ''}
+                  ${mode !== 'barcode' ? `<div id="qr-item-${idx}" class="flex-shrink-0 flex items-center justify-center"></div>` : ''}
+                </div>
+                <div class="text-[11px] font-mono mt-1 text-slate-700 truncate">${esc(item.code)}</div>
+              </div>
+            `;
+          }).join('')}</div>
         </div>
-      `).join('')}</div>`;
+      `).join('');
 
       uniqueItems.forEach((item, idx) => {
         if (mode !== 'qr') {
-          JsBarcode(`#bc-item-${idx}`, item.code, { format: 'CODE128', width: 1.5, height: 44, displayValue: false, margin: 2 });
+          JsBarcode(`#bc-item-${idx}`, item.code, { format: 'CODE128', width: 1.4, height: 38, displayValue: false, margin: 2 });
         }
         if (mode !== 'barcode' && typeof QRCode !== 'undefined') {
-          new QRCode(document.getElementById(`qr-item-${idx}`), { text: item.code, width: 72, height: 72 });
+          new QRCode(document.getElementById(`qr-item-${idx}`), { text: item.code, width: 58, height: 58 });
         }
       });
 
-      setTimeout(() => window.print(), 250);
+      setTimeout(() => window.print(), 300);
     }
 
     function printBarcode(copyId) {
@@ -2085,56 +2167,64 @@
       });
 
       const resolvedLogo = normalizeDriveImageUrl_(schoolSettings.logo_url, schoolSettings.logo_file_id);
+      const pages = chunkArray_(uniqueMembers, 8); // 2 คอลัมน์ x 4 แถว (ขนาด CR80) ต่อหน้า A4
+      let globalIdx = 0;
       const area = document.getElementById('printArea');
-      area.innerHTML = `<div class="id-card-grid">${uniqueMembers.map((m, idx) => {
-        const initial = String(m.full_name || 'S').trim().charAt(0) || 'S';
-        const avatarHtml = resolvedLogo
-          ? `<img src="${resolvedLogo}" alt="logo" referrerpolicy="no-referrer">`
-          : initial;
-        return `
-          <div class="id-card">
-            <div class="id-card-header">
-              <div style="min-width:0;padding-right:2mm;">
-                <div class="id-card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${schoolSettings.school_name || 'บัตรสมาชิกห้องสมุด'}</div>
-                <div class="id-card-sub">LIBRARY MEMBER CARD</div>
-              </div>
-              <span style="font-size:6.5pt;font-weight:600;color:#0369A1;white-space:nowrap;">${m.type_name || m.member_type_id || 'สมาชิก'}</span>
-            </div>
 
-            <div class="id-card-body">
-              <div class="id-card-avatar">${avatarHtml}</div>
-              <div style="min-width:0;">
-                <div class="id-card-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.full_name}</div>
-                <div class="id-card-meta">
-                  <div>รหัสประจำตัว / สมาชิก: <strong style="font-family:monospace;">${m.member_id}</strong></div>
-                  <div>แผนก/ชั้น: ${m.department_or_role || '-'}</div>
+      area.innerHTML = pages.map(pageMembers => `
+        <div class="print-page">
+          <div class="id-card-grid">${pageMembers.map(m => {
+            const idx = globalIdx++;
+            const initial = esc(String(m.full_name || 'S').trim().charAt(0) || 'S');
+            const avatarHtml = resolvedLogo
+              ? `<img src="${resolvedLogo}" alt="logo" referrerpolicy="no-referrer">`
+              : initial;
+            return `
+              <div class="id-card">
+                <div class="id-card-header">
+                  <div style="min-width:0;padding-right:2mm;">
+                    <div class="id-card-title" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(schoolSettings.school_name || 'บัตรสมาชิกห้องสมุด')}</div>
+                    <div class="id-card-sub">LIBRARY MEMBER CARD</div>
+                  </div>
+                  <span style="font-size:6.5pt;font-weight:600;color:#0369A1;white-space:nowrap;">${esc(m.type_name || m.member_type_id || 'สมาชิก')}</span>
+                </div>
+
+                <div class="id-card-body">
+                  <div class="id-card-avatar">${avatarHtml}</div>
+                  <div style="min-width:0;">
+                    <div class="id-card-name" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(m.full_name)}</div>
+                    <div class="id-card-meta">
+                      <div>รหัสประจำตัว / สมาชิก: <strong style="font-family:monospace;">${esc(m.member_id)}</strong></div>
+                      <div>แผนก/ชั้น: ${esc(m.department_or_role || '-')}</div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="id-card-codes">
+                  ${mode !== 'qr' ? `<svg id="card-bc-${idx}" preserveAspectRatio="xMidYMid meet"></svg>` : ''}
+                  ${mode !== 'barcode' ? `<div id="card-qr-${idx}" class="qr-box"></div>` : ''}
+                </div>
+
+                <div class="id-card-footer">
+                  <span>สถานะ: ${esc(m.status || 'Active')}</span>
+                  <span>หมดอายุ: ${formatBE(m.card_expiry_date)}</span>
                 </div>
               </div>
-            </div>
-
-            <div class="id-card-codes">
-              ${mode !== 'qr' ? `<svg id="card-bc-${idx}" style="max-width:100%;"></svg>` : ''}
-              ${mode !== 'barcode' ? `<div id="card-qr-${idx}" style="flex-shrink:0;"></div>` : ''}
-            </div>
-
-            <div class="id-card-footer">
-              <span>สถานะ: ${m.status || 'Active'}</span>
-              <span>หมดอายุ: ${formatBE(m.card_expiry_date)}</span>
-            </div>
-          </div>
-        `;
-      }).join('')}</div>`;
+            `;
+          }).join('')}</div>
+        </div>
+      `).join('');
 
       uniqueMembers.forEach((m, idx) => {
         if (mode !== 'qr') {
-          JsBarcode(`#card-bc-${idx}`, m.member_id, { format: 'CODE128', width: 1.25, height: 26, displayValue: false, margin: 0 });
+          JsBarcode(`#card-bc-${idx}`, m.member_id, { format: 'CODE128', width: 1.2, height: 28, displayValue: false, margin: 0 });
         }
         if (mode !== 'barcode' && typeof QRCode !== 'undefined') {
-          new QRCode(document.getElementById(`card-qr-${idx}`), { text: m.member_id, width: 44, height: 44 });
+          new QRCode(document.getElementById(`card-qr-${idx}`), { text: m.member_id, width: 42, height: 42 });
         }
       });
 
-      setTimeout(() => window.print(), 250);
+      setTimeout(() => window.print(), 300);
     }
 
     function printMemberById(memberId) {
