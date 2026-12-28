@@ -4,7 +4,8 @@
 <head>
   <meta charset="UTF-8">
   <title>ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0284C7">
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
@@ -12,10 +13,46 @@
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <style>
+    html,
+    body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
     body {
       font-family: 'Sarabun', sans-serif;
       background-color: #F8FAFC;
       color: #1E293B;
+      padding-bottom: env(safe-area-inset-bottom);
+    }
+
+    button,
+    a,
+    input,
+    select,
+    textarea {
+      touch-action: manipulation;
+    }
+
+    .overflow-x-auto {
+      -webkit-overflow-scrolling: touch;
+    }
+
+    @media (max-width: 640px) {
+      input,
+      select,
+      textarea {
+        font-size: 16px !important;
+      }
+
+      .pastel-card {
+        border-radius: 10px;
+      }
+
+      table th,
+      table td {
+        white-space: nowrap;
+      }
     }
 
     .pastel-card {
@@ -229,31 +266,32 @@
 
   <!-- Topbar -->
   <header
-    class="bg-white border-b border-slate-200 px-4 lg:px-6 h-16 flex items-center justify-between sticky top-0 z-30 no-print">
-    <div class="flex items-center gap-3">
-      <button onclick="toggleSidebar()" class="lg:hidden p-2 rounded-lg hover:bg-slate-100 text-slate-600">
+    class="bg-white border-b border-slate-200 px-3 sm:px-4 lg:px-6 min-h-[4rem] py-2 flex items-center justify-between gap-2 sticky top-0 z-30 no-print">
+    <div class="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+      <button onclick="toggleSidebar()" aria-label="เปิดเมนู"
+        class="lg:hidden flex-shrink-0 p-2 -ml-1 rounded-lg hover:bg-slate-100 active:bg-slate-200 text-slate-600">
         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
         </svg>
       </button>
       <div id="headerLogoWrap"
-        class="w-9 h-9 rounded-lg bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center overflow-hidden">
+        class="w-8 h-8 sm:w-9 sm:h-9 flex-shrink-0 rounded-lg bg-[#E0F2FE] text-[#0284C7] flex items-center justify-center overflow-hidden">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
             d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
         </svg>
       </div>
-      <div>
-        <h1 class="text-base lg:text-lg font-bold text-slate-800 leading-tight">ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง</h1>
-        <p class="text-xs text-slate-500">Ban Mueang Thong Border Patrol Police School Library Management System</p>
+      <div class="min-w-0 flex-1">
+        <h1 class="text-sm sm:text-base lg:text-lg font-bold text-slate-800 leading-tight truncate">ระบบบริหารจัดการห้องสมุดโรงเรียนตำรวจตระเวนชายแดนบ้านเมืองทอง</h1>
+        <p class="text-[11px] sm:text-xs text-slate-500 truncate">Ban Mueang Thong Border Patrol Police School Library Management System</p>
       </div>
     </div>
 
-    <div class="flex items-center gap-3">
-      <div id="userStatusArea" class="flex items-center gap-2 text-sm">
+    <div class="flex items-center gap-2 flex-shrink-0">
+      <div id="userStatusArea" class="flex items-center gap-2 text-xs sm:text-sm">
         <button onclick="openLoginModal()"
-          class="btn-soft px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          class="btn-soft px-2.5 sm:px-3 py-1.5 rounded-lg font-medium flex items-center gap-1.5 whitespace-nowrap">
+          <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1" />
           </svg>
@@ -263,11 +301,20 @@
     </div>
   </header>
 
+  <!-- Mobile Sidebar Backdrop -->
+  <div id="sidebarBackdrop" onclick="closeSidebar()"
+    class="fixed inset-0 bg-slate-900/40 z-30 hidden lg:hidden no-print"></div>
+
   <div class="flex flex-1 relative">
     <!-- Sidebar -->
     <aside id="sidebar"
-      class="w-64 bg-white border-r border-slate-200 flex-shrink-0 fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform z-20 pt-4 no-print">
-      <nav class="space-y-1">
+      class="w-72 sm:w-64 max-w-[82vw] bg-white border-r border-slate-200 flex-shrink-0 fixed lg:static inset-y-0 left-0 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 ease-out z-40 lg:z-20 pt-0 lg:pt-4 overflow-y-auto shadow-xl lg:shadow-none no-print">
+      <div class="flex lg:hidden items-center justify-between px-4 h-14 border-b border-slate-100">
+        <span class="text-sm font-bold text-[#0369A1]">เมนูระบบห้องสมุด</span>
+        <button onclick="closeSidebar()" aria-label="ปิดเมนู"
+          class="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 text-xl leading-none">&times;</button>
+      </div>
+      <nav class="space-y-1 py-2 lg:py-0">
         <button onclick="navigate('checkin')" data-view="checkin"
           class="nav-item w-full flex items-center gap-3 px-5 py-2.5 text-sm text-slate-600 hover:bg-slate-50">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -350,9 +397,9 @@
     </aside>
 
     <!-- Main Content -->
-    <main class="flex-1 p-4 lg:p-6 overflow-x-hidden">
+    <main class="flex-1 min-w-0 p-3 sm:p-4 lg:p-6 overflow-x-hidden">
       <div id="toast"
-        class="fixed bottom-5 right-5 z-50 hidden px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white bg-slate-800">
+        class="fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 sm:max-w-sm z-50 hidden px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white bg-slate-800 text-center sm:text-left">
       </div>
 
       <!-- VIEW: CHECK-IN -->
@@ -395,11 +442,11 @@
                     </svg>
                   </button>
                 </div>
-                <div class="flex gap-2">
+                <div class="grid grid-cols-2 sm:flex gap-2">
                   <button onclick="submitVisit('IN')"
-                    class="btn-primary px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อเข้า</button>
+                    class="btn-primary px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อเข้า</button>
                   <button onclick="submitVisit('OUT')"
-                    class="bg-white hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อออก</button>
+                    class="bg-white hover:bg-[#E0F2FE] text-[#0369A1] border border-[#BAE6FD] px-4 py-2.5 sm:py-2 rounded-lg text-sm font-medium whitespace-nowrap">ลงชื่อออก</button>
                 </div>
               </div>
             </div>
@@ -773,11 +820,11 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
           <div class="pastel-card p-5 space-y-3">
             <h3 class="font-semibold text-slate-800">วันหยุดห้องสมุด (ยกเว้นค่าปรับ)</h3>
-            <div class="flex gap-2">
-              <input id="holDate" type="date" class="border rounded-lg px-2 py-1.5 text-sm flex-1">
+            <div class="flex flex-col sm:flex-row gap-2">
+              <input id="holDate" type="date" class="border rounded-lg px-2.5 py-2 text-sm flex-1">
               <input id="holName" type="text" placeholder="ชื่อวันหยุด"
-                class="border rounded-lg px-2 py-1.5 text-sm flex-1">
-              <button onclick="handleAddHoliday()" class="btn-primary px-3 py-1.5 rounded-lg text-sm">เพิ่ม</button>
+                class="border rounded-lg px-2.5 py-2 text-sm flex-1">
+              <button onclick="handleAddHoliday()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium whitespace-nowrap">เพิ่ม</button>
             </div>
             <ul id="holidayList" class="divide-y text-sm"></ul>
           </div>
@@ -847,7 +894,7 @@
   </div>
 
   <div id="titleModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-xl max-w-lg w-full p-6 space-y-3 max-h-[90vh] overflow-y-auto shadow-xl">
+    <div class="bg-white rounded-xl max-w-lg w-full p-4 sm:p-6 space-y-3 max-h-[90dvh] overflow-y-auto shadow-xl">
       <h3 class="font-bold text-lg text-slate-800">ข้อมูลบรรณานุกรม (Title)</h3>
       <input id="t_id" type="hidden">
       <div class="grid grid-cols-2 gap-3 text-sm">
@@ -862,7 +909,7 @@
         <input id="t_ed" placeholder="ครั้งที่พิมพ์" class="border rounded-lg px-3 py-2">
         <textarea id="t_desc" placeholder="รายละเอียด / คำโปรย" class="col-span-2 border rounded-lg px-3 py-2"
           rows="2"></textarea>
-        <div id="t_initial_copies_box" class="col-span-2 bg-[#F8FAFC] border border-slate-200 rounded-lg p-3 grid grid-cols-3 gap-2">
+        <div id="t_initial_copies_box" class="col-span-2 bg-[#F8FAFC] border border-slate-200 rounded-lg p-3 grid grid-cols-1 sm:grid-cols-3 gap-2">
           <div>
             <label class="block text-[11px] text-slate-500 mb-1">จำนวนเล่มเริ่มต้น</label>
             <input id="t_qty" type="number" min="0" max="100" value="1" placeholder="จำนวนเล่ม" class="w-full border rounded-lg px-2.5 py-1.5 bg-white text-sm">
@@ -885,7 +932,7 @@
   </div>
 
   <div id="copyModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+    <div class="bg-white rounded-xl max-w-2xl w-full p-4 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto shadow-xl">
       <div class="flex justify-between items-center">
         <h3 id="copyModalTitle" class="font-bold text-lg text-slate-800">จัดการเล่มย่อย (Copies)</h3>
         <button onclick="closeModal('copyModal')" class="text-slate-400 text-xl">&times;</button>
@@ -911,7 +958,7 @@
   </div>
 
   <div id="memberModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-xl max-w-md w-full p-6 space-y-3 shadow-xl">
+    <div class="bg-white rounded-xl max-w-md w-full p-4 sm:p-6 space-y-3 max-h-[90dvh] overflow-y-auto shadow-xl">
       <h3 class="font-bold text-lg text-slate-800">ข้อมูลสมาชิก</h3>
       <input id="m_original_id" type="hidden">
       <div>
@@ -939,7 +986,7 @@
   </div>
 
   <div id="memberTypeModal" class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-xl max-w-3xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+    <div class="bg-white rounded-xl max-w-3xl w-full p-4 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto shadow-xl">
       <div class="flex justify-between items-center">
         <div>
           <h3 class="font-bold text-lg text-slate-800">จัดการประเภทสมาชิกและสิทธิ์การยืม</h3>
@@ -1004,7 +1051,7 @@
 
   <div id="batchPrintModal"
     class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-xl max-w-2xl w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-xl">
+    <div class="bg-white rounded-xl max-w-2xl w-full p-4 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto shadow-xl">
       <div class="flex justify-between items-center">
         <h3 id="batchPrintTitle" class="font-bold text-lg text-slate-800">พิมพ์บาร์โค้ด / QR Code</h3>
         <button onclick="closeModal('batchPrintModal')" class="text-slate-400 text-2xl leading-none">&times;</button>
@@ -1230,7 +1277,7 @@
     function showToast(msg, isErr = false) {
       const el = document.getElementById('toast');
       el.textContent = msg;
-      el.className = `fixed bottom-5 right-5 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-medium text-white ${isErr ? 'bg-rose-600' : 'bg-[#0284C7]'}`;
+      el.className = `fixed bottom-4 left-4 right-4 sm:left-auto sm:right-5 sm:bottom-5 sm:max-w-sm z-50 px-4 py-3 rounded-xl shadow-lg text-sm font-medium text-white text-center sm:text-left ${isErr ? 'bg-rose-600' : 'bg-[#0284C7]'}`;
       el.classList.remove('hidden');
       setTimeout(() => el.classList.add('hidden'), 3500);
     }
@@ -1240,7 +1287,21 @@
     }
 
     function toggleSidebar() {
-      document.getElementById('sidebar').classList.toggle('-translate-x-full');
+      const sidebar = document.getElementById('sidebar');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      const isClosed = sidebar.classList.contains('-translate-x-full');
+      if (isClosed) {
+        sidebar.classList.remove('-translate-x-full');
+        if (backdrop) backdrop.classList.remove('hidden');
+      } else {
+        closeSidebar();
+      }
+    }
+
+    function closeSidebar() {
+      document.getElementById('sidebar').classList.add('-translate-x-full');
+      const backdrop = document.getElementById('sidebarBackdrop');
+      if (backdrop) backdrop.classList.add('hidden');
     }
 
     function navigate(view) {
@@ -1249,7 +1310,7 @@
       document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
       const btn = document.querySelector(`.nav-item[data-view="${view}"]`);
       if (btn) btn.classList.add('active');
-      if (window.innerWidth < 1024) document.getElementById('sidebar').classList.add('-translate-x-full');
+      if (window.innerWidth < 1024) closeSidebar();
 
       if (view === 'checkin') loadVisitStats();
       if (view === 'opac') loadOpac();
