@@ -9,6 +9,7 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
   <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&display=swap" rel="stylesheet">
@@ -649,6 +650,8 @@
         <div class="flex flex-wrap justify-between items-center gap-3">
           <h2 class="text-xl font-bold text-slate-800">จัดการบรรณานุกรมและทะเบียนรายเล่ม</h2>
           <div class="flex flex-wrap gap-2">
+            <button onclick="openImportTitlesModal()"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">นำเข้า Excel</button>
             <button onclick="openBatchPrintModal('copies')"
               class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">พิมพ์บาร์โค้ด/QR หลายเล่ม</button>
             <button onclick="openTitleModal()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">+
@@ -679,6 +682,8 @@
           <div class="flex flex-wrap gap-2">
             <button onclick="openMemberTypeModal()"
               class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">จัดการประเภทสิทธิ์</button>
+            <button onclick="openImportMembersModal()"
+              class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">นำเข้า Excel</button>
             <button onclick="openBatchPrintModal('members')"
               class="btn-soft px-3 py-2 rounded-lg text-sm font-medium">พิมพ์บัตร/QR หลายคน</button>
             <button onclick="openMemberModal()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">+
@@ -980,6 +985,138 @@
       <div class="flex justify-end gap-2 pt-2">
         <button onclick="closeModal('memberModal')" class="px-4 py-2 rounded-lg text-sm bg-slate-100">ยกเลิก</button>
         <button onclick="submitMember()" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">บันทึก</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="importTitlesModal"
+    class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-4xl w-full p-4 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto shadow-xl">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <h3 class="font-bold text-lg text-slate-800">นำเข้าหนังสือจากไฟล์ Excel / CSV</h3>
+          <p class="text-xs text-slate-500">รองรับไฟล์ .xlsx, .xls และ .csv พร้อมสร้างเล่มย่อยในแผ่นงาน ทะเบียนเล่ม อัตโนมัติตามจำนวนเล่มที่ระบุ</p>
+        </div>
+        <button onclick="closeModal('importTitlesModal')"
+          class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-3 text-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-600">1. ดาวน์โหลดไฟล์ตัวอย่าง (หากยังไม่มีไฟล์)</span>
+          <button type="button" onclick="downloadTitleTemplate()"
+            class="btn-soft px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">ดาวน์โหลดไฟล์ตัวอย่าง (.xlsx)</button>
+        </div>
+        <div class="pt-2 border-t border-slate-200 space-y-2">
+          <label class="block text-xs font-medium text-slate-600">2. เลือกไฟล์ Excel / CSV ที่ต้องการนำเข้า</label>
+          <input id="importTitlesFile" type="file" accept=".xlsx,.xls,.csv" onchange="handleImportTitlesFile(this)"
+            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#E0F2FE] file:text-[#0284C7] file:font-medium hover:file:bg-[#BAE6FD]">
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs">
+          <span class="font-medium text-slate-600">กรณีพบชื่อเรื่องและผู้แต่งซ้ำ:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="importTitleMode" value="skip" checked> ข้ามรายการที่ซ้ำ
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="importTitleMode" value="update"> อัปเดตข้อมูลบรรณานุกรมทับรายการเดิม
+          </label>
+        </div>
+      </div>
+
+      <div id="importTitlesPreviewBox" class="hidden space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span id="importTitlesSummaryText" class="font-semibold text-[#0369A1]"></span>
+          <span class="text-slate-400">แสดงตัวอย่างสูงสุด 20 รายการแรก</span>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64 overflow-y-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-[#F8FAFC] sticky top-0 border-b text-slate-600">
+              <tr>
+                <th class="p-2">ชื่อเรื่อง</th>
+                <th class="p-2">ผู้แต่ง</th>
+                <th class="p-2">หมวดหมู่</th>
+                <th class="p-2">เลขหมู่ DDC</th>
+                <th class="p-2 text-center">จำนวนเล่ม</th>
+                <th class="p-2">ชั้นวาง</th>
+                <th class="p-2 text-right">ราคา</th>
+              </tr>
+            </thead>
+            <tbody id="importTitlesPreviewBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('importTitlesModal')"
+          class="px-4 py-2 rounded-lg text-sm bg-slate-100">ยกเลิก</button>
+        <button id="btnConfirmImportTitles" type="button" onclick="submitImportTitles()" disabled
+          class="btn-primary px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">ยืนยันนำเข้าหนังสือ</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="importMembersModal"
+    class="fixed inset-0 bg-slate-900/40 z-50 hidden flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-xl max-w-3xl w-full p-4 sm:p-6 space-y-4 max-h-[90dvh] overflow-y-auto shadow-xl">
+      <div class="flex justify-between items-start gap-2">
+        <div>
+          <h3 class="font-bold text-lg text-slate-800">นำเข้าสมาชิกจากไฟล์ Excel / CSV</h3>
+          <p class="text-xs text-slate-500">รองรับไฟล์ .xlsx, .xls และ .csv (หัวตารางภาษาไทยหรือภาษาอังกฤษได้)</p>
+        </div>
+        <button onclick="closeModal('importMembersModal')"
+          class="text-slate-400 hover:text-slate-600 text-2xl leading-none">&times;</button>
+      </div>
+
+      <div class="bg-[#F8FAFC] border border-slate-200 rounded-xl p-4 space-y-3 text-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <span class="text-xs font-medium text-slate-600">1. ดาวน์โหลดไฟล์ตัวอย่าง (หากยังไม่มีไฟล์)</span>
+          <button type="button" onclick="downloadMemberTemplate()"
+            class="btn-soft px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap">ดาวน์โหลดไฟล์ตัวอย่าง (.xlsx)</button>
+        </div>
+        <div class="pt-2 border-t border-slate-200 space-y-2">
+          <label class="block text-xs font-medium text-slate-600">2. เลือกไฟล์ Excel / CSV ที่ต้องการนำเข้า</label>
+          <input id="importMembersFile" type="file" accept=".xlsx,.xls,.csv" onchange="handleImportMembersFile(this)"
+            class="block w-full text-xs text-slate-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-[#E0F2FE] file:text-[#0284C7] file:font-medium hover:file:bg-[#BAE6FD]">
+        </div>
+        <div class="pt-2 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4 text-xs">
+          <span class="font-medium text-slate-600">กรณีพบรหัสสมาชิกซ้ำ:</span>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="importMode" value="skip" checked> ข้ามรายการที่ซ้ำ
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="radio" name="importMode" value="update"> อัปเดตข้อมูลทับรายการเดิม
+          </label>
+        </div>
+      </div>
+
+      <div id="importPreviewBox" class="hidden space-y-2">
+        <div class="flex items-center justify-between text-xs">
+          <span id="importSummaryText" class="font-semibold text-[#0369A1]"></span>
+          <span class="text-slate-400">แสดงตัวอย่างสูงสุด 20 รายการแรก</span>
+        </div>
+        <div class="overflow-x-auto border border-slate-200 rounded-xl max-h-64 overflow-y-auto">
+          <table class="w-full text-xs text-left">
+            <thead class="bg-[#F8FAFC] sticky top-0 border-b text-slate-600">
+              <tr>
+                <th class="p-2">รหัสสมาชิก</th>
+                <th class="p-2">ชื่อ-นามสกุล</th>
+                <th class="p-2">แผนก/ชั้น</th>
+                <th class="p-2">ประเภท</th>
+                <th class="p-2">เบอร์โทร</th>
+                <th class="p-2">หมดอายุบัตร</th>
+                <th class="p-2">สถานะ</th>
+              </tr>
+            </thead>
+            <tbody id="importPreviewBody" class="divide-y"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2">
+        <button type="button" onclick="closeModal('importMembersModal')"
+          class="px-4 py-2 rounded-lg text-sm bg-slate-100">ยกเลิก</button>
+        <button id="btnConfirmImportMembers" type="button" onclick="submitImportMembers()" disabled
+          class="btn-primary px-4 py-2 rounded-lg text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed">ยืนยันนำเข้าสมาชิก</button>
       </div>
     </div>
   </div>
@@ -1310,6 +1447,7 @@
       const btn = document.querySelector(`.nav-item[data-view="${view}"]`);
       if (btn) btn.classList.add('active');
       if (window.innerWidth < 1024) closeSidebar();
+      try { localStorage.setItem(VIEW_STORAGE_KEY, view); } catch (_) {}
 
       if (view === 'checkin') loadVisitStats();
       if (view === 'opac') loadOpac();
@@ -1332,6 +1470,47 @@
       document.getElementById('tabMember').className = tab === 'member' ? 'flex-1 py-2 border-b-2 border-[#0284C7] font-semibold text-[#0284C7]' : 'flex-1 py-2 text-slate-500';
     }
 
+    const AUTH_STORAGE_KEY = 'ils_auth_session';
+    const VIEW_STORAGE_KEY = 'ils_last_view';
+
+    function saveAuthSession() {
+      try {
+        if (currentStaff) {
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ role: 'staff', user: currentStaff }));
+        } else if (currentMember) {
+          localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify({ role: 'member', member: currentMember }));
+        } else {
+          localStorage.removeItem(AUTH_STORAGE_KEY);
+        }
+      } catch (_) {}
+    }
+
+    function restoreAuthSession() {
+      try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.role === 'staff' && parsed.user) {
+          currentStaff = parsed.user;
+          currentMember = null;
+          return true;
+        }
+        if (parsed && parsed.role === 'member' && parsed.member) {
+          currentMember = parsed.member;
+          currentStaff = null;
+          return true;
+        }
+      } catch (_) {}
+      return false;
+    }
+
+    function clearAuthSession() {
+      try {
+        localStorage.removeItem(AUTH_STORAGE_KEY);
+        localStorage.removeItem(VIEW_STORAGE_KEY);
+      } catch (_) {}
+    }
+
     function submitStaffLogin() {
       const u = document.getElementById('loginUser').value.trim();
       const p = document.getElementById('loginPass').value;
@@ -1340,6 +1519,7 @@
         .withSuccessHandler(res => {
           if (!res.success) return showToast(res.message, true);
           currentStaff = res.user; currentMember = null;
+          saveAuthSession();
           updateAuthUI(); closeModal('loginModal'); navigate('dashboard');
           showToast(`ยินดีต้อนรับ ${res.user.full_name}`);
         }).loginStaff(u, p);
@@ -1352,6 +1532,7 @@
         .withSuccessHandler(res => {
           if (!res.success) return showToast(res.message, true);
           currentMember = res.member; currentStaff = null;
+          saveAuthSession();
           updateAuthUI(); closeModal('loginModal'); loadOpac();
           showToast(`เข้าสู่ระบบในนาม ${res.member.full_name}`);
         }).loginMember(id);
@@ -1359,6 +1540,7 @@
 
     function logout() {
       currentStaff = null; currentMember = null;
+      clearAuthSession();
       updateAuthUI(); navigate('opac');
     }
 
@@ -1367,10 +1549,10 @@
       const staffNav = document.getElementById('staffNavGroup');
       if (currentStaff) {
         staffNav.classList.remove('hidden');
-        area.innerHTML = `<span class="text-slate-600 hidden sm:inline">${currentStaff.full_name} (${currentStaff.role})</span><button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium">ออกจากระบบ</button>`;
+        area.innerHTML = `<span class="text-slate-600 hidden sm:inline truncate max-w-[180px]">${esc(currentStaff.full_name)} (${esc(currentStaff.role)})</span><button onclick="logout()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium whitespace-nowrap">ออกจากระบบ</button>`;
       } else if (currentMember) {
         staffNav.classList.add('hidden');
-        area.innerHTML = `<span class="text-slate-600 hidden sm:inline">${currentMember.full_name}</span><button onclick="logout()" class="px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium">ออกจากระบบ</button>`;
+        area.innerHTML = `<span class="text-slate-600 hidden sm:inline truncate max-w-[180px]">${esc(currentMember.full_name)}</span><button onclick="logout()" class="px-2.5 sm:px-3 py-1.5 rounded-lg bg-slate-100 text-slate-700 font-medium whitespace-nowrap">ออกจากระบบ</button>`;
       } else {
         staffNav.classList.add('hidden');
         area.innerHTML = `<button onclick="openLoginModal()" class="btn-soft px-3 py-1.5 rounded-lg font-medium">เข้าสู่ระบบ</button>`;
@@ -1492,6 +1674,22 @@
     }
 
     // Visitor Check-in / Check-out
+    let midnightResetTimer = null;
+    function scheduleMidnightVisitReset() {
+      if (midnightResetTimer) clearTimeout(midnightResetTimer);
+      const now = new Date();
+      const nextMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 2);
+      const ms = Math.max(1000, nextMidnight.getTime() - now.getTime());
+      midnightResetTimer = setTimeout(() => {
+        const todayEl = document.getElementById('statVisitToday');
+        const insideEl = document.getElementById('statVisitInside');
+        if (todayEl) todayEl.textContent = '0';
+        if (insideEl) insideEl.textContent = '0';
+        loadVisitStats();
+        scheduleMidnightVisitReset();
+      }, ms);
+    }
+
     function loadVisitStats() {
       api
         .withFailureHandler(handleServerError)
@@ -1500,6 +1698,7 @@
           document.getElementById('statVisitToday').textContent = res.total_today;
           document.getElementById('statVisitInside').textContent = res.currently_inside;
         }).getTodayVisitStats();
+      scheduleMidnightVisitReset();
     }
 
     function submitVisit(action = 'AUTO') {
@@ -2105,6 +2304,319 @@
       }).deleteMember(memberId, currentStaff?.user_id);
     }
 
+    let pendingImportTitles = [];
+
+    function openImportTitlesModal() {
+      pendingImportTitles = [];
+      const fileEl = document.getElementById('importTitlesFile');
+      if (fileEl) fileEl.value = '';
+      document.getElementById('importTitlesPreviewBox').classList.add('hidden');
+      document.getElementById('importTitlesPreviewBody').innerHTML = '';
+      document.getElementById('importTitlesSummaryText').textContent = '';
+      document.getElementById('btnConfirmImportTitles').disabled = true;
+      openModal('importTitlesModal');
+    }
+
+    function downloadTitleTemplate() {
+      if (typeof XLSX === 'undefined') return showToast('ไม่พบไลบรารีอ่านไฟล์ Excel (กรุณารีเฟรชหน้าเว็บ)', true);
+      const sampleRows = [
+        {
+          'ชื่อเรื่อง': 'นิทานอีสปแสนสนุก',
+          'ผู้แต่ง': 'ฝ่ายวิชาการ',
+          'ISBN': '9786160000001',
+          'เลขหมู่ DDC': '398.2',
+          'Call Number': '398.2 ฝ',
+          'หมวดหมู่': 'นิทาน',
+          'สำนักพิมพ์': 'สำนักพิมพ์ตัวอย่าง',
+          'ปีที่พิมพ์': '2568',
+          'ครั้งที่พิมพ์': '1',
+          'จำนวนเล่ม': 3,
+          'ชั้นวาง': 'A-01',
+          'ราคา': 120,
+          'รายละเอียด': 'หนังสืออ่านนอกเวลาสำหรับเด็ก'
+        },
+        {
+          'ชื่อเรื่อง': 'ความรู้รอบตัววิทยาศาสตร์',
+          'ผู้แต่ง': 'ครูสมหญิง ตัวอย่าง',
+          'ISBN': '',
+          'เลขหมู่ DDC': '500',
+          'Call Number': '500 ส',
+          'หมวดหมู่': 'วิทยาศาสตร์',
+          'สำนักพิมพ์': 'สำนักพิมพ์ตัวอย่าง',
+          'ปีที่พิมพ์': '2569',
+          'ครั้งที่พิมพ์': '1',
+          'จำนวนเล่ม': 2,
+          'ชั้นวาง': 'B-02',
+          'ราคา': 180,
+          'รายละเอียด': ''
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      ws['!cols'] = [
+        { wch: 26 }, { wch: 20 }, { wch: 16 }, { wch: 12 }, { wch: 14 }, { wch: 14 },
+        { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 26 }
+      ];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'หนังสือ');
+      XLSX.writeFile(wb, 'ตัวอย่างนำเข้าหนังสือ.xlsx');
+    }
+
+    function handleImportTitlesFile(input) {
+      const file = input && input.files ? input.files[0] : null;
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('ไม่พบไลบรารีอ่านไฟล์ Excel', true);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const firstSheet = wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheet];
+          const rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+          pendingImportTitles = rawRows.map(r => {
+            const title = String(pickExcelField_(r, ['title', 'ชื่อเรื่อง', 'ชื่อหนังสือ', 'ชื่อ'])).trim();
+            const author = String(pickExcelField_(r, ['author', 'ผู้แต่ง', 'ผู้เขียน', 'นักเขียน'])).trim();
+            const isbn = String(pickExcelField_(r, ['isbn'])).trim();
+            const ddc = String(pickExcelField_(r, ['ddc_code', 'เลขหมู่ ddc', 'เลขหมู่', 'ddc'])).trim();
+            const callNo = String(pickExcelField_(r, ['call_number', 'call number', 'เลขเรียกหนังสือ'])).trim();
+            const category = String(pickExcelField_(r, ['category', 'หมวดหมู่', 'ประเภทหนังสือ', 'หมวด'])).trim();
+            const publisher = String(pickExcelField_(r, ['publisher', 'สำนักพิมพ์'])).trim();
+            const year = String(pickExcelField_(r, ['publish_year', 'ปีที่พิมพ์ (พ.ศ.)', 'ปีที่พิมพ์', 'ปีพิมพ์'])).trim();
+            const edition = String(pickExcelField_(r, ['edition', 'ครั้งที่พิมพ์', 'ฉบับพิมพ์'])).trim();
+            const rawQty = pickExcelField_(r, ['initial_copies', 'จำนวนเล่ม', 'จำนวน', 'เล่ม', 'copies', 'qty']);
+            const qty = rawQty === '' ? 1 : Math.max(0, Math.min(100, parseInt(rawQty, 10) || 0));
+            const shelf = String(pickExcelField_(r, ['shelf_location', 'ชั้นวาง', 'ที่เก็บ', 'ตำแหน่งชั้นวาง'])).trim();
+            const price = Number(pickExcelField_(r, ['price', 'ราคา/เล่ม', 'ราคา']) || 0) || 0;
+            const description = String(pickExcelField_(r, ['description', 'รายละเอียด', 'คำโปรย', 'หมายเหตุ'])).trim();
+
+            return {
+              title, author, isbn, ddc_code: ddc, call_number: callNo, category,
+              publisher, publish_year: year, edition, description,
+              initial_copies: qty, shelf_location: shelf, price
+            };
+          }).filter(x => x.title && x.author);
+
+          if (!pendingImportTitles.length) {
+            showToast('ไม่พบข้อมูลหนังสือที่ถูกต้องในไฟล์ (ต้องมีคอลัมน์ ชื่อเรื่อง และ ผู้แต่ง)', true);
+            document.getElementById('importTitlesPreviewBox').classList.add('hidden');
+            document.getElementById('btnConfirmImportTitles').disabled = true;
+            return;
+          }
+
+          const totalCopies = pendingImportTitles.reduce((s, b) => s + Number(b.initial_copies || 0), 0);
+          const previewSlice = pendingImportTitles.slice(0, 20);
+          document.getElementById('importTitlesSummaryText').textContent =
+            `พบข้อมูลพร้อมนำเข้า ${pendingImportTitles.length} เรื่อง (รวม ${totalCopies} เล่ม จากชีต "${firstSheet}")`;
+          document.getElementById('importTitlesPreviewBody').innerHTML = previewSlice.map(b => `
+            <tr>
+              <td class="p-2 font-medium">${esc(b.title)}</td>
+              <td class="p-2">${esc(b.author)}</td>
+              <td class="p-2">${esc(b.category || '-')}</td>
+              <td class="p-2 font-mono">${esc(b.ddc_code || '-')}</td>
+              <td class="p-2 text-center font-semibold text-[#0284C7]">${b.initial_copies}</td>
+              <td class="p-2">${esc(b.shelf_location || '-')}</td>
+              <td class="p-2 text-right">${b.price > 0 ? b.price + ' ฿' : '-'}</td>
+            </tr>
+          `).join('');
+          document.getElementById('importTitlesPreviewBox').classList.remove('hidden');
+          document.getElementById('btnConfirmImportTitles').disabled = false;
+        } catch (err) {
+          showToast('อ่านไฟล์ Excel ไม่สำเร็จ: ' + (err && err.message ? err.message : err), true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function submitImportTitles() {
+      if (!pendingImportTitles.length) return showToast('กรุณาเลือกไฟล์ก่อน', true);
+      const modeEl = document.querySelector('input[name="importTitleMode"]:checked');
+      const mode = modeEl ? modeEl.value : 'skip';
+
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) {
+          closeModal('importTitlesModal');
+          loadCatalog();
+        }
+      }).importTitlesBatch(pendingImportTitles, mode, currentStaff?.user_id);
+    }
+
+    let pendingImportMembers = [];
+
+    function openImportMembersModal() {
+      pendingImportMembers = [];
+      const fileEl = document.getElementById('importMembersFile');
+      if (fileEl) fileEl.value = '';
+      document.getElementById('importPreviewBox').classList.add('hidden');
+      document.getElementById('importPreviewBody').innerHTML = '';
+      document.getElementById('importSummaryText').textContent = '';
+      document.getElementById('btnConfirmImportMembers').disabled = true;
+      openModal('importMembersModal');
+    }
+
+    function downloadMemberTemplate() {
+      if (typeof XLSX === 'undefined') return showToast('ไม่พบไลบรารีอ่านไฟล์ Excel (กรุณารีเฟรชหน้าเว็บ)', true);
+      const sampleRows = [
+        {
+          'รหัสสมาชิก': '66001',
+          'ชื่อ-นามสกุล': 'ด.ช.ตัวอย่าง ใจดี',
+          'แผนก/ชั้น': 'ป.6/1',
+          'ประเภทสมาชิก': 'MT01',
+          'อีเมล': '',
+          'เบอร์โทรศัพท์': '0812345678',
+          'วันหมดอายุบัตร': '2029-03-31',
+          'สถานะ': 'Active'
+        },
+        {
+          'รหัสสมาชิก': 'T0001',
+          'ชื่อ-นามสกุล': 'ครูตัวอย่าง รักการอ่าน',
+          'แผนก/ชั้น': 'ครูประจำชั้น',
+          'ประเภทสมาชิก': 'MT02',
+          'อีเมล': '',
+          'เบอร์โทรศัพท์': '0898765432',
+          'วันหมดอายุบัตร': '2030-03-31',
+          'สถานะ': 'Active'
+        }
+      ];
+      const ws = XLSX.utils.json_to_sheet(sampleRows);
+      ws['!cols'] = [{ wch: 14 }, { wch: 24 }, { wch: 16 }, { wch: 16 }, { wch: 22 }, { wch: 15 }, { wch: 16 }, { wch: 10 }];
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'สมาชิก');
+      XLSX.writeFile(wb, 'ตัวอย่างนำเข้าสมาชิก.xlsx');
+    }
+
+    function normalizeExcelDate_(val) {
+      if (val === null || val === undefined || val === '') return '';
+      if (typeof val === 'number' && val > 20000 && val < 90000) {
+        const utc = new Date(Math.round((val - 25569) * 86400 * 1000));
+        if (!isNaN(utc.getTime())) {
+          const y = utc.getUTCFullYear();
+          const m = String(utc.getUTCMonth() + 1).padStart(2, '0');
+          const d = String(utc.getUTCDate()).padStart(2, '0');
+          return `${y}-${m}-${d}`;
+        }
+      }
+      const s = String(val).trim();
+      const iso = s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (iso) {
+        let y = parseInt(iso[1], 10);
+        if (y > 2400) y -= 543;
+        return `${y}-${iso[2].padStart(2, '0')}-${iso[3].padStart(2, '0')}`;
+      }
+      const dmy = s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+      if (dmy) {
+        let y = parseInt(dmy[3], 10);
+        if (y > 2400) y -= 543;
+        return `${y}-${dmy[2].padStart(2, '0')}-${dmy[1].padStart(2, '0')}`;
+      }
+      return s;
+    }
+
+    function pickExcelField_(rowObj, candidates) {
+      const keys = Object.keys(rowObj);
+      for (const c of candidates) {
+        const target = c.toLowerCase();
+        const found = keys.find(k => String(k || '').trim().toLowerCase() === target);
+        if (found !== undefined && rowObj[found] !== undefined && String(rowObj[found]).trim() !== '') {
+          return rowObj[found];
+        }
+      }
+      for (const c of candidates) {
+        const target = c.toLowerCase();
+        const found = keys.find(k => String(k || '').trim().toLowerCase().includes(target));
+        if (found !== undefined && rowObj[found] !== undefined && String(rowObj[found]).trim() !== '') {
+          return rowObj[found];
+        }
+      }
+      return '';
+    }
+
+    function handleImportMembersFile(input) {
+      const file = input && input.files ? input.files[0] : null;
+      if (!file) return;
+      if (typeof XLSX === 'undefined') {
+        showToast('ไม่พบไลบรารีอ่านไฟล์ Excel', true);
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const wb = XLSX.read(data, { type: 'array' });
+          const firstSheet = wb.SheetNames[0];
+          const ws = wb.Sheets[firstSheet];
+          const rawRows = XLSX.utils.sheet_to_json(ws, { defval: '' });
+
+          pendingImportMembers = rawRows.map(r => {
+            const memberId = String(pickExcelField_(r, ['member_id', 'รหัสสมาชิก', 'รหัสนักเรียน', 'รหัสประจำตัว', 'รหัส'])).trim();
+            const fullName = String(pickExcelField_(r, ['full_name', 'ชื่อ-นามสกุล', 'ชื่อนามสกุล', 'ชื่อ นามสกุล', 'ชื่อ'])).trim();
+            const dept = String(pickExcelField_(r, ['department_or_role', 'แผนก/ชั้น', 'แผนก', 'ชั้นเรียน', 'ชั้น', 'ห้อง', 'ตำแหน่ง'])).trim();
+            const typeVal = String(pickExcelField_(r, ['member_type_id', 'ประเภทสมาชิก', 'รหัสประเภท', 'ประเภท', 'สิทธิ์'])).trim();
+            const email = String(pickExcelField_(r, ['email', 'อีเมล'])).trim();
+            const phone = String(pickExcelField_(r, ['phone', 'เบอร์โทรศัพท์', 'เบอร์โทร', 'โทร'])).trim();
+            const expiryRaw = pickExcelField_(r, ['card_expiry_date', 'วันหมดอายุบัตร', 'วันหมดอายุ', 'หมดอายุ']);
+            const status = String(pickExcelField_(r, ['status', 'สถานะ']) || 'Active').trim();
+            return {
+              member_id: memberId,
+              full_name: fullName,
+              department_or_role: dept,
+              member_type_id: typeVal,
+              email,
+              phone,
+              card_expiry_date: normalizeExcelDate_(expiryRaw),
+              status
+            };
+          }).filter(x => x.member_id && x.full_name);
+
+          if (!pendingImportMembers.length) {
+            showToast('ไม่พบข้อมูลสมาชิกที่ถูกต้องในไฟล์ (ต้องมีคอลัมน์ รหัสสมาชิก และ ชื่อ-นามสกุล)', true);
+            document.getElementById('importPreviewBox').classList.add('hidden');
+            document.getElementById('btnConfirmImportMembers').disabled = true;
+            return;
+          }
+
+          const previewSlice = pendingImportMembers.slice(0, 20);
+          document.getElementById('importSummaryText').textContent = `พบข้อมูลพร้อมนำเข้า ${pendingImportMembers.length} รายการ (จากชีต "${firstSheet}")`;
+          document.getElementById('importPreviewBody').innerHTML = previewSlice.map(m => `
+            <tr>
+              <td class="p-2 font-mono">${esc(m.member_id)}</td>
+              <td class="p-2 font-medium">${esc(m.full_name)}</td>
+              <td class="p-2">${esc(m.department_or_role || '-')}</td>
+              <td class="p-2">${esc(m.member_type_id || 'MT01')}</td>
+              <td class="p-2">${esc(m.phone || '-')}</td>
+              <td class="p-2">${m.card_expiry_date ? formatBE(m.card_expiry_date) : '-'}</td>
+              <td class="p-2">${esc(m.status || 'Active')}</td>
+            </tr>
+          `).join('');
+          document.getElementById('importPreviewBox').classList.remove('hidden');
+          document.getElementById('btnConfirmImportMembers').disabled = false;
+        } catch (err) {
+          showToast('อ่านไฟล์ Excel ไม่สำเร็จ: ' + (err && err.message ? err.message : err), true);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    function submitImportMembers() {
+      if (!pendingImportMembers.length) return showToast('กรุณาเลือกไฟล์ก่อน', true);
+      const modeEl = document.querySelector('input[name="importMode"]:checked');
+      const mode = modeEl ? modeEl.value : 'skip';
+
+      api.withFailureHandler(handleServerError).withSuccessHandler(res => {
+        showToast(res.message, !res.success);
+        if (res.success) {
+          closeModal('importMembersModal');
+          loadMembers();
+        }
+      }).importMembersBatch(pendingImportMembers, mode, currentStaff?.user_id);
+    }
+
     function openMemberTypeModal() {
       resetMemberTypeForm();
       renderMemberTypesTable();
@@ -2442,9 +2954,25 @@
     });
 
     // Init
+    restoreAuthSession();
+    updateAuthUI();
     loadSchoolSettings();
-    loadOpac();
-    loadVisitStats();
+
+    const staffViews = ['dashboard', 'circulation', 'catalog', 'members', 'fines', 'stocktaking', 'settings'];
+    const publicViews = ['checkin', 'opac'];
+    let savedView = '';
+    try { savedView = localStorage.getItem(VIEW_STORAGE_KEY) || ''; } catch (_) {}
+
+    if (currentStaff && staffViews.includes(savedView)) {
+      navigate(savedView);
+      loadVisitStats();
+    } else if (publicViews.includes(savedView)) {
+      navigate(savedView);
+      if (savedView !== 'checkin') loadVisitStats();
+    } else {
+      loadOpac();
+      loadVisitStats();
+    }
   </script>
 </body>
 

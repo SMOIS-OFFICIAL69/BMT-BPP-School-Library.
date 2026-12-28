@@ -14,11 +14,13 @@ const API_ROUTES_ = {
   getOpacData: getOpacData,
   saveTitle: saveTitle,
   deleteTitle: deleteTitle,
+  importTitlesBatch: importTitlesBatch,
   saveCopy: saveCopy,
   saveCopiesBatch: saveCopiesBatch,
   getMembersData: getMembersData,
   saveMember: saveMember,
   deleteMember: deleteMember,
+  importMembersBatch: importMembersBatch,
   saveMemberType: saveMemberType,
   deleteMemberType: deleteMemberType,
   getCirculationData: getCirculationData,
@@ -474,7 +476,7 @@ function loginMember(memberId) {
 // ==========================================
 function getTodayVisitStats() {
   try {
-    const tz = Session.getScriptTimeZone() || 'Asia/Bangkok';
+    const tz = 'Asia/Bangkok';
     const today = Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd');
     const visits = getSheetObjects_('Visits', ['visit_id', 'member_id', 'member_name', 'action', 'visit_date', 'visit_time', 'timestamp']);
 
@@ -483,7 +485,7 @@ function getTodayVisitStats() {
     const outCount = todayRows.filter(v => String(v.action || '').toUpperCase() === 'OUT').length;
     const insideNow = Math.max(0, inCount - outCount);
 
-    return { success: true, total_today: inCount, total_out_today: outCount, currently_inside: insideNow };
+    return { success: true, today_date: today, total_today: inCount, total_out_today: outCount, currently_inside: insideNow };
   } catch (err) {
     return { success: false, message: err.message || String(err) };
   }
@@ -502,7 +504,7 @@ function recordVisit(memberId, action) {
 
       const sh = getOrCreateSheet_('Visits', ['visit_id', 'member_id', 'member_name', 'action', 'visit_date', 'visit_time', 'timestamp']);
       const now = new Date();
-      const tz = Session.getScriptTimeZone() || 'Asia/Bangkok';
+      const tz = 'Asia/Bangkok';
       const visitDate = Utilities.formatDate(now, tz, 'yyyy-MM-dd');
       const visitTime = Utilities.formatDate(now, tz, 'HH:mm:ss');
 
@@ -658,6 +660,126 @@ function saveTitle(payload, userId) {
         message: qty > 0
           ? `เพิ่มหนังสือ ${newId} พร้อมสร้างเล่มย่อย ${qty} เล่มเรียบร้อย`
           : `เพิ่มหนังสือ ${newId} เรียบร้อย (สามารถเพิ่มเล่มย่อยได้ในปุ่ม "เล่มย่อย")`
+      };
+    } catch (err) {
+      return { success: false, message: err.message || String(err) };
+    }
+  });
+}
+
+function importTitlesBatch(rows, mode, userId) {
+  return withLock_(function () {
+    try {
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return { success: false, message: 'ไม่พบข้อมูลหนังสือสำหรับนำเข้า' };
+      }
+
+      const importMode = String(mode || 'skip').toLowerCase() === 'update' ? 'update' : 'skip';
+      const titleSh = getOrCreateSheet_('Titles');
+      const existingTitles = getSheetObjects_('Titles');
+      const copySh = getOrCreateSheet_('Copies');
+      const existingCopies = getSheetObjects_('Copies');
+
+      const existingMap = {};
+      let maxNum = 0;
+      existingTitles.forEach(t => {
+        const key = `${String(t.title || '').trim().toLowerCase()}||${String(t.author || '').trim().toLowerCase()}`;
+        if (key !== '||') existingMap[key] = t;
+        const m = String(t.title_id || '').match(/^T(\d+)$/);
+        if (m) maxNum = Math.max(maxNum, parseInt(m[1], 10));
+      });
+
+      const existingCopyIds = new Set(existingCopies.map(c => String(c.copy_id || '').trim()));
+      const today = toIsoDate_(new Date());
+      const newTitleRows = [];
+      const newCopyRows = [];
+      const seenInBatch = new Set();
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+      let copiesAdded = 0;
+
+      rows.forEach(item => {
+        const title = String((item && item.title) || '').trim();
+        const author = String((item && item.author) || '').trim();
+        if (!title || !author) {
+          skipped++;
+          return;
+        }
+        const dupKey = `${title.toLowerCase()}||${author.toLowerCase()}`;
+        if (seenInBatch.has(dupKey)) {
+          skipped++;
+          return;
+        }
+        seenInBatch.add(dupKey);
+
+        const isbn = String((item && item.isbn) || '').trim();
+        const ddc = String((item && item.ddc_code) || '').trim();
+        const callNo = String((item && item.call_number) || '').trim();
+        const cat = String((item && item.category) || '').trim();
+        const pub = String((item && item.publisher) || '').trim();
+        const year = String((item && item.publish_year) || '').trim();
+        const ed = String((item && item.edition) || '').trim();
+        const desc = String((item && item.description) || '').trim();
+        const rawQty = item && item.initial_copies !== undefined && item.initial_copies !== ''
+          ? parseInt(item.initial_copies, 10)
+          : 0;
+        const qty = isNaN(rawQty) ? 0 : Math.max(0, Math.min(100, rawQty));
+        const shelf = String((item && item.shelf_location) || '').trim();
+        const price = Number((item && item.price) || 0) || 0;
+
+        if (existingMap[dupKey]) {
+          if (importMode === 'update') {
+            const found = existingMap[dupKey];
+            titleSh.getRange(found._rowIndex, 2, 1, 10).setValues([[
+              title, author, isbn, ddc, callNo, cat, pub, year, ed, desc
+            ]]);
+            updated++;
+          } else {
+            skipped++;
+          }
+          return;
+        }
+
+        maxNum++;
+        const newId = 'T' + ('0000' + maxNum).slice(-4);
+        newTitleRows.push([newId, title, author, isbn, ddc, callNo, cat, pub, year, ed, desc, today]);
+        added++;
+
+        for (let i = 0; i < qty; i++) {
+          let copyId;
+          do {
+            copyId = 'BC' + Math.floor(10000 + Math.random() * 89999);
+          } while (existingCopyIds.has(copyId));
+          existingCopyIds.add(copyId);
+          newCopyRows.push([copyId, newId, shelf, price, 'Available', today]);
+          copiesAdded++;
+        }
+      });
+
+      if (newTitleRows.length > 0) {
+        titleSh.getRange(titleSh.getLastRow() + 1, 1, newTitleRows.length, 12).setValues(newTitleRows);
+      }
+      if (newCopyRows.length > 0) {
+        copySh.getRange(copySh.getLastRow() + 1, 1, newCopyRows.length, 6).setValues(newCopyRows);
+      }
+
+      writeAuditLog_(
+        userId || 'STAFF',
+        'IMPORT_TITLES',
+        `เพิ่มเรื่องใหม่ ${added} (สร้างเล่ม ${copiesAdded}), อัปเดต ${updated}, ข้าม ${skipped}`
+      );
+
+      return {
+        success: true,
+        added,
+        updated,
+        skipped,
+        copies_added: copiesAdded,
+        message: `นำเข้าหนังสือสำเร็จ: เพิ่มใหม่ ${added} เรื่อง` +
+          (copiesAdded > 0 ? ` (${copiesAdded} เล่ม)` : '') +
+          (updated > 0 ? `, อัปเดต ${updated} เรื่อง` : '') +
+          (skipped > 0 ? `, ข้าม ${skipped} รายการ` : '')
       };
     } catch (err) {
       return { success: false, message: err.message || String(err) };
@@ -875,6 +997,108 @@ function deleteMember(memberId, userId) {
       sh.deleteRow(found._rowIndex);
       writeAuditLog_(userId || 'STAFF', 'DELETE_MEMBER', `${mid}: ${found.full_name || ''}`);
       return { success: true, message: `ลบสมาชิก ${mid} ออกจากระบบและชีตเรียบร้อย` };
+    } catch (err) {
+      return { success: false, message: err.message || String(err) };
+    }
+  });
+}
+
+function importMembersBatch(rows, mode, userId) {
+  return withLock_(function () {
+    try {
+      if (!Array.isArray(rows) || rows.length === 0) {
+        return { success: false, message: 'ไม่พบข้อมูลสมาชิกสำหรับนำเข้า' };
+      }
+
+      const importMode = String(mode || 'skip').toLowerCase() === 'update' ? 'update' : 'skip';
+      const sh = getOrCreateSheet_('Members');
+      const existingMembers = getSheetObjects_('Members');
+      const types = getSheetObjects_('MemberTypes');
+
+      const existingMap = {};
+      existingMembers.forEach(m => {
+        const key = String(m.member_id || '').trim();
+        if (key) existingMap[key] = m._rowIndex;
+      });
+
+      const typeById = {};
+      const typeByName = {};
+      types.forEach(t => {
+        const tid = String(t.member_type_id || '').trim();
+        const tname = String(t.type_name || '').trim().toLowerCase();
+        if (tid) typeById[tid.toLowerCase()] = tid;
+        if (tname) typeByName[tname] = tid;
+      });
+      const defaultTypeId = (types[0] && String(types[0].member_type_id || '').trim()) || 'MT01';
+
+      const resolveTypeId = (val) => {
+        const raw = String(val || '').trim().toLowerCase();
+        if (!raw) return defaultTypeId;
+        if (typeById[raw]) return typeById[raw];
+        if (typeByName[raw]) return typeByName[raw];
+        // Partial Thai match (e.g. "นักเรียน", "ครู", "อาจารย์")
+        const partial = Object.keys(typeByName).find(n => n.indexOf(raw) !== -1 || raw.indexOf(n) !== -1);
+        return partial ? typeByName[partial] : defaultTypeId;
+      };
+
+      const today = toIsoDate_(new Date());
+      const newRows = [];
+      const seenInBatch = new Set();
+      let added = 0;
+      let updated = 0;
+      let skipped = 0;
+
+      rows.forEach(item => {
+        const memberId = String((item && item.member_id) || '').trim();
+        const fullName = String((item && item.full_name) || '').trim();
+        if (!memberId || !fullName || seenInBatch.has(memberId)) {
+          skipped++;
+          return;
+        }
+        seenInBatch.add(memberId);
+
+        const dept = String((item && item.department_or_role) || '').trim();
+        const typeId = resolveTypeId(item && item.member_type_id);
+        const email = String((item && item.email) || '').trim();
+        const phone = String((item && item.phone) || '').trim();
+        const expiry = toIsoDate_(item && item.card_expiry_date);
+        const rawStatus = String((item && item.status) || 'Active').trim();
+        const status = (rawStatus === 'Suspended' || rawStatus === 'Expired') ? rawStatus : 'Active';
+
+        if (existingMap[memberId]) {
+          if (importMode === 'update') {
+            sh.getRange(existingMap[memberId], 2, 1, 7).setValues([[
+              fullName, dept, typeId, email, phone, expiry, status
+            ]]);
+            updated++;
+          } else {
+            skipped++;
+          }
+        } else {
+          newRows.push([memberId, fullName, dept, typeId, email, phone, expiry, status, today]);
+          added++;
+        }
+      });
+
+      if (newRows.length > 0) {
+        sh.getRange(sh.getLastRow() + 1, 1, newRows.length, 9).setValues(newRows);
+      }
+
+      writeAuditLog_(
+        userId || 'STAFF',
+        'IMPORT_MEMBERS',
+        `เพิ่ม ${added}, อัปเดต ${updated}, ข้าม ${skipped} รายการ`
+      );
+
+      return {
+        success: true,
+        added,
+        updated,
+        skipped,
+        message: `นำเข้าข้อมูลสำเร็จ: เพิ่มใหม่ ${added} คน` +
+          (updated > 0 ? `, อัปเดต ${updated} คน` : '') +
+          (skipped > 0 ? `, ข้าม ${skipped} รายการ` : '')
+      };
     } catch (err) {
       return { success: false, message: err.message || String(err) };
     }
